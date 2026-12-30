@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#06343a">
+<title>DuckyDraft</title>
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="app">
+  <header>
+    <div id="power"><b id="watts">0</b><span>watts</span></div>
+    <div id="heat"><span id="warm">Cold</span><b id="times">1x</b><i aria-hidden="true"><i id="cool"></i></i></div>
+    <button id="book" type="button" aria-label="Notebook" title="Notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3ZM8 3v18M11.5 8H16M11.5 12H16"/></svg><b id="count">0</b></button>
+    <button id="gear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.13 10.03L21.86 10.31L21.86 13.69L19.13 13.97L18.44 15.65L20.17 17.77L17.77 20.17L15.65 18.44L13.97 19.13L13.69 21.86L10.31 21.86L10.03 19.13L8.35 18.44L6.23 20.17L3.83 17.77L5.56 15.65L4.87 13.97L2.14 13.69L2.14 10.31L4.87 10.03L5.56 8.35L3.83 6.23L6.23 3.83L8.35 5.56L10.03 4.87L10.31 2.14L13.69 2.14L13.97 4.87L15.65 5.56L17.77 3.83L20.17 6.23L18.44 8.35Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+  </header>
+  <button id="duck" type="button" aria-label="Ask the duck" title="Ask the duck"></button>
+  <div id="front"><p id="line" aria-live="polite"></p><button id="try" type="button" hidden>Try sandwich + umbrella</button><button id="undo" type="button" hidden>Undo</button></div>
+  <main id="bath" aria-label="Notes in the bath"></main>
+  <div id="desk">
+    <aside id="lab" hidden aria-label="Test lab"><p>Test lab. Your real notes stay untouched.</p><button id="labGenius" type="button">Next is a Eureka</button><button id="labWarm" type="button">Ten minutes later</button><button id="labLost" type="button">Four days later</button><button id="labLeave" type="button">Leave</button></aside>
+    <div id="eights" hidden><p><b id="topic"></b><span id="ticker"></span></p><ol aria-hidden="true"></ol></div>
+    <form id="jot">
+      <button id="boil" type="button" aria-label="Eight ideas in eight minutes" title="Eight ideas in eight minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c.6 3.6 5.8 6.3 5.8 11.700A5.8 5.8 0 0 1 12 20.500a5.8 5.8 0 0 1-5.8-6.300c0-2.3 1.2-3.9 2.4-5.2.3 1.7 1 2.6 1.9 3.100C10 8.5 10.6 5 12 2.500Z"/></svg><span>8 in 8</span></button>
+      <textarea id="said" rows="1" maxlength="2000" autocomplete="off" enterkeyhint="send" aria-label="New note" placeholder="Jot it down"></textarea>
+      <button class="go">Jot</button>
+    </form>
+  </div>
+</div>
+<div id="stamp" aria-hidden="true" hidden></div>
+
+<dialog id="note" class="paper" aria-label="Note">
+  <header><h2 id="noteWhen"></h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <div class="body">
+    <textarea id="noteText" maxlength="2000" aria-label="The note"></textarea>
+    <p id="noteFrom" hidden></p><p id="noteUsed" hidden></p>
+  </div>
+  <footer><button id="noteDrain" type="button">Pull the plug</button><button id="noteAsk" type="button">Ask the duck</button><button id="noteThrow" class="go" type="button">Throw it in</button></footer>
+</dialog>
+
+<dialog id="mix" class="paper blue" aria-label="Invention">
+  <header><h2 id="mixNo"></h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <div class="body">
+    <input id="mixName" type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Name of the invention">
+    <p id="mixOf"></p>
+    <p id="mixPitch"></p>
+    <label for="mixText">What does it do? Explain it to the duck.</label>
+    <textarea id="mixText" maxlength="2000" placeholder="It keeps your lunch dry and your hair full of lettuce."></textarea>
+    <div id="seal" aria-hidden="true" hidden>Patented</div>
+  </div>
+  <footer><button id="mixDrain" type="button">Pull the plug</button><button id="mixThrow" type="button">Throw it in</button><button id="mixAgain" type="button">Blow it up again</button><button id="mixPatent" class="go" type="button">Patent it</button></footer>
+</dialog>
+
+<dialog id="ask" class="paper" aria-label="The duck asks">
+  <header><h2 id="askWay"></h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <div class="body"><p id="askAbout"></p><p id="askLine"></p><textarea id="askText" maxlength="2000" aria-label="Your answer" placeholder="Say the first thing that comes up"></textarea></div>
+  <footer><button id="askNext" type="button">Another question</button><button id="askJot" class="go" type="button">Jot it</button></footer>
+</dialog>
+
+<dialog id="light" class="paper" aria-label="Eight ideas in eight minutes">
+  <header><h2>Light the fire</h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <form class="body" method="dialog">
+    <p class="big">Eight ideas in eight minutes.</p>
+    <p>Bad ones count too. The duck asks a new question after each one. All eight pay 800 watts extra.</p>
+    <label for="lightTopic">What about? You can leave it empty.</label>
+    <input id="lightTopic" type="text" maxlength="80" autocomplete="off" placeholder="Birthday presents">
+    <footer><button value="light" class="go">Light it</button></footer>
+  </form>
+</dialog>
+
+<dialog id="notebook" class="paper" aria-label="Notebook">
+  <header><h2>Notebook</h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <div class="tools"><input id="query" type="search" autocomplete="off" aria-label="Search the notebook" placeholder="Where did I write that"><div id="kinds" role="group" aria-label="Show"><button type="button" data-kind="all">All</button><button type="button" data-kind="notes">Notes</button><button type="button" data-kind="pending">Pending</button><button type="button" data-kind="patents">Patents</button></div></div>
+  <div class="body" id="pages"></div>
+</dialog>
+
+<dialog id="settings" tabindex="-1" autofocus aria-labelledby="setTitle">
+  <header><img src="icon.png" alt=""><h2 id="setTitle">DuckyDraft</h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <div class="body">
+    <nav role="tablist" aria-label="Settings">
+      <button type="button" role="tab" aria-controls="pageGeneral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.13 10.03L21.86 10.31L21.86 13.69L19.13 13.97L18.44 15.65L20.17 17.77L17.77 20.17L15.65 18.44L13.97 19.13L13.69 21.86L10.31 21.86L10.03 19.13L8.35 18.44L6.23 20.17L3.83 17.77L5.56 15.65L4.87 13.97L2.14 13.69L2.14 10.31L4.87 10.03L5.56 8.35L3.83 6.23L6.23 3.83L8.35 5.56L10.03 4.87L10.31 2.14L13.69 2.14L13.97 4.87L15.65 5.56L17.77 3.83L20.17 6.23L18.44 8.35Z"/><circle cx="12" cy="12" r="3.2"/></svg>General</button>
+      <button type="button" role="tab" aria-controls="pageCopy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM16 8V3H4v13h4"/></svg>Copies</button>
+      <button type="button" role="tab" aria-controls="pageLink" id="linkTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10.5 18.5h3"/></svg>Phone app</button>
+      <button type="button" role="tab" aria-controls="pageLab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.500L4.5 19a1.4 1.4 0 0 0 1.2 2h12.600a1.4 1.4 0 0 0 1.2-2L14 9.500V3M7.5 15h9"/></svg>Test lab</button>
+    </nav>
+    <div class="pages">
+      <section id="pageGeneral" role="tabpanel" aria-label="General">
+        <div class="card">
+          <label>Sound <input id="sound" type="checkbox"></label>
+          <label id="bubbleRow" hidden><span>Bubble over other apps</span> <input id="bubble" type="checkbox"></label>
+          <label id="startupRow" hidden>Start with Windows <input id="startup" type="checkbox"></label>
+        </div>
+        <div class="card" id="place" hidden>
+          <label>Position <select id="corner"><option value="BottomLeft">Bottom left corner</option><option value="BottomRight">Bottom right corner</option><option value="TopLeft">Top left corner</option><option value="TopRight">Top right corner</option><option value="Free">Free</option></select></label>
+          <label>Padding X <input id="padX" type="number" min="0" max="9999"></label>
+          <label>Padding Y <input id="padY" type="number" min="0" max="9999"></label>
+          <label>Big window <input id="big" type="checkbox"></label>
+        </div>
+      </section>
+      <section id="pageCopy" role="tabpanel" aria-label="Copies">
+        <div class="card"><p><span>All notes as text, for any other app</span> <button id="copyText" type="button">Copy</button></p><p><span>A backup, to load here or on another device</span> <button id="copyAll" type="button">Copy</button></p></div>
+        <div class="card"><p class="tall"><textarea id="backup" rows="3" spellcheck="false" aria-label="A backup" placeholder="Paste a backup here"></textarea><button id="loadBackup" type="button">Load</button></p><p id="copyNote" aria-live="polite">Loading a backup adds its notes. Nothing of yours is lost.</p></div>
+      </section>
+      <section id="pageLink" role="tabpanel" aria-label="Phone app">
+        <div class="card"><p id="pairRow">New phone <button id="pairNew" class="main" type="button">Pair a phone</button></p><p id="linkRow"><span id="linkInfo"></span> <button id="link" type="button"></button></p></div>
+        <div class="card" id="relayCard" hidden><p id="relayRow">Relay <button id="relayChange" type="button" aria-label="Change the relay address">Change</button></p><label id="relayField" hidden>Relay address <input id="relay" type="text" maxlength="200" spellcheck="false" autocomplete="off" placeholder="Set up by LaunchWick"></label></div>
+      </section>
+      <section id="pageLab" role="tabpanel" aria-label="Test lab"><div class="card"><p><span>A bath full of made-up notes, where you can jump ahead in time and call a Eureka.</span> <button id="labToggle" type="button">Open</button></p></div></section>
+    </div>
+  </div>
+  <footer><div class="credit"><svg viewBox="43.75 33.16 112.5 133.68" aria-hidden="true"><path d="M58.75,162.82l-15,4.02s15-4.02,15.01-107.55l7.54,12.85c14.7,25.06,32.58,79.93-7.54,90.68Z M83.62,101.66s14.18,24.28,5.13,42.76l24.87-50.8-14.21-24.21-15.79,32.25Z M141.25,37.18c-52.5,14.07-35.18,43.04-27.63,56.44,27.63-56.44,42.63-60.46,42.63-60.46l-15,4.02Z M141.25 140.71 88.75 51.25 58.75 59.29 111.25 148.75 141.25 140.71Z"/></svg><p>DuckyDraft 0.1.0 by Antreas Kouloumis<a href="https://www.antreaskouloumis.com" target="_blank" rel="noopener">antreaskouloumis.com</a></p></div><form method="dialog"><button value="save" class="main">Save</button><button value="cancel">Cancel</button></form></footer>
+</dialog>
+
+<dialog id="pair" tabindex="-1" autofocus aria-labelledby="pairTitle">
+  <header><img src="icon.png" alt=""><h2 id="pairTitle">Pair a phone</h2><button class="shut" type="button" aria-label="Close"></button></header>
+  <div class="body"><p id="pairHelp"></p><canvas id="code" role="img" aria-label="Pairing code"></canvas></div>
+</dialog>
+
+<script src="logic.js"></script>
+<script src="sync.js"></script>
+<script src="qr.js"></script>
+<script src="fuse.js"></script>
+<script src="words.js"></script>
+<script src="audio.js"></script>
+<script src="clay.js"></script>
+<script src="gl.js"></script>
+<script src="bubbles.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

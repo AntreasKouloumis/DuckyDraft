@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DuckyDraft</string>
+    <string name="bubble_offer">Keep the duck over your other apps? Tap it to jot a note from anywhere. If Android shows a list of apps next, choose DuckyDraft and allow it.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="turn_off">Turn off</string>
+    <string name="not_now">Not now</string>
+    <string name="bubble_on">The DuckyDraft bubble is on</string>
+    <string name="unpair">Unpair</string>
+    <string name="unpair_ask">Unpair this phone? You need a new code from your PC to connect again. Both keep the notes they have.</string>
+    <string name="cancel">Cancel</string>
+    <string name="pair_ask">Connect with the PC that made this code? Both will share the same notes.</string>
+    <string name="pair">Connect</string>
+    <string name="pairing">Connecting with your PC…</string>
+    <string name="scan_failed">The scanner did not start: %1$s</string>
+    <string name="channel_bubble">Bubble</string>
+    <color name="deep">#06343A</color>
+    <color name="tile">#0D565E</color>
+    <color name="enamel">#F6FAF8</color>
+    <color name="duck">#FFD21F</color>
+    <color name="flame">#FF6A2A</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/deep</item>
+        <item name="android:colorAccent">@color/duck</item>
+        <item name="android:statusBarColor">@color/deep</item>
+        <item name="android:navigationBarColor">@color/deep</item>
+    </style>
+    <style name="Panel" parent="App">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/PanelMotion</item>
+    </style>
+    <style name="PanelMotion">
+        <item name="android:windowEnterAnimation">@anim/panel_in</item>
+        <item name="android:windowExitAnimation">@anim/panel_out</item>
+        <item name="android:activityCloseExitAnimation">@anim/panel_out</item>
+        <item name="android:taskCloseExitAnimation">@anim/panel_out</item>
+        <item name="android:taskToBackExitAnimation">@anim/panel_out</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/panel_in</item>
+    </style>
+</resources>

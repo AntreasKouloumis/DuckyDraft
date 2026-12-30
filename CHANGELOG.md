@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.0
+
+First playable version, for Android, Windows and the browser.
+
+- Notes rise out of a bathtub as soap bubbles that drift, push each other away and can be dragged and thrown.
+- Two notes thrown into the bath or onto each other explode into an invention with a name melted from both, like Sandbrella, and a pitch. Both notes stay.
+- Inventions open as a blueprint: rename them, blow them up again for another name, or explain and patent them.
+- The mad inventor is a rubber duck with goggles. It comments on everything and asks questions about your notes, 21 of them, after SCAMPER.
+- Watts for every note, explosion and patent. The bath stays warm for ten minutes and pays up to 5x, and some notes pay 2x, 5x or 20x.
+- 8 in 8: eight ideas in eight minutes for 800 extra watts.
+- One old note a day comes back up in a red bubble.
+- A notebook with all notes by day, a search and filters for notes, pending inventions and patents.
+- Removed notes can be brought back for eight seconds.
+- All notes copy as text or as a backup, which loads on another device without removing anything.
+- An Android app with a bubble over other apps. A tap opens a sheet to jot in, and the bubble shows what the next note pays while the bath is warm.
+- A Windows app that folds into a small tab in a corner of the screen, with a big window and a start with Windows as options.
+- The PC and the phone keep the same notes over an encrypted link. The phone scans a code from the PC once, and stays up to date while its bubble is on.
+- The app icon: the duck in its bathtub.
+- The workshop is drawn with WebGL and modelled in code, and all sound is generated in code. The icon is the only image file.
+- Fits phones and desktops on one screen. It follows the reduced motion setting and works without WebGL, in a plain version.
+- Test lab with made-up notes, time jumps and a Eureka on demand, without touching real notes.
