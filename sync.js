@@ -118,8 +118,8 @@
   // `name` is what this device is called. `named(name)` hears the name of the other one.
   function start({ link, role, name, get, put, status, dropped, named = () => {}, open }) {
     let on = false, sent = null, soon = 0;
-    // What the other one holds. A change puts a new note in place of the old one, so this copy keeps what was sent.
-    const keep = (state) => { sent = { ...state }; };
+    // What the other one holds. A change puts a new entry in place of the old one, so a copy of the list keeps what was sent. Everything else is small, and copied whole.
+    const keep = ({ items, ...rest }) => { sent = { ...structuredClone(rest), items: [...items] }; };
     const show = (v) => { if (v !== on) { on = v; status(on); } };
     /** Only the notes that changed travel. */
     function flush() {

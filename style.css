@@ -13,7 +13,12 @@ textarea, input { -webkit-user-select: text; user-select: text; }
 /* The scene is drawn by gl.js and scene.js. This page lays the words over it. */
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; }
 #app { position: relative; height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom), calc(var(--bar, 0px) + 4px)) max(10px, env(safe-area-inset-left)); }
-#app > header { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 4px; padding-left: 6px; text-shadow: 0 1px 4px #03262b; }
+#heroSpot { --hero: 50px; margin: -3px 2px -3px 0; } @media (max-width: 385px) { #warm { display: none; } #app > header #heat { width: 40px; } }
+/* The cold grey bath of the Consumer ward */
+#scene { transition: filter 1.2s; } .ward #scene { filter: grayscale(.86) brightness(.72) contrast(1.05); } .ward #front { color: #20282b; }
+/* A Stroke of Genius lights the whole grid */
+#grid { position: fixed; z-index: 5; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#app > header { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 4px; padding-left: 6px; text-shadow: 0 1px 4px #03262b; }
 #power { display: flex; align-items: baseline; gap: 6px; font-weight: 700; } #watts { font-size: 34px; line-height: 44px; color: var(--duck); font-variant-numeric: tabular-nums; } #power span { font-size: 16px; }
 #heat { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: end; gap: 2px 7px; width: 108px; margin-right: 6px; font-size: 16px; line-height: 18px; } #heat b { font-size: 18px; }
 #heat > i { grid-column: 1 / -1; height: 5px; border-radius: 3px; overflow: hidden; background: rgb(2 28 32 / .75); } #cool { display: block; height: 100%; border-radius: 3px; background: var(--flame); transform-origin: 0 50%; transform: scaleX(0); }

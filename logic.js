@@ -1,8 +1,10 @@
-// Notes, inventions, the heat of the bath and the watts, without any screen code.
+// Notes, inventions, the heat of the bath, the eurekas and the farm, without any screen code.
+if (typeof module !== 'undefined') require('./game.js');
 (function (root) {
+  const Game = root.Game;
   const MINUTE = 60e3, DAY = 24 * 60 * MINUTE;
   // What something pays before the heat and a flash of genius
-  const NOTE = 50, FUSION = 100, PATENT = 500, EIGHT = 800;
+  const NOTE = 50, FRESH = 100, FUSION = 100, PATENT = 500, EIGHT = 800;
   const HEAT_MAX = 5, WARM = 10 * MINUTE, BOIL = 8 * MINUTE, IDEAS = 8, LOST = 3 * DAY, LONGEST = 2000;
   const pad = (n) => String(n).padStart(2, '0');
   const dayKey = (now) => { const d = new Date(now); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -15,14 +17,14 @@
   const after = (now, before) => Math.max(now, (before || 0) + 1);
   const newId = (now) => `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const freshState = () => ({ v: 1, items: [], boil: null, found: null });
+  const freshState = () => ({ v: 1, items: [], boil: null, found: null, game: Game.fresh() });
   /** What was saved, with anything missing filled in. */
   function revive(text) {
     try {
       const s = JSON.parse(text);
       if (!s || !Array.isArray(s.items)) return freshState();
       const items = s.items.filter((x) => x && typeof x.id === 'string');
-      return { ...freshState(), ...s, items: items.sort(byId) };
+      return { ...freshState(), ...s, items: items.sort(byId), game: Game.revive(s.game) };
     } catch { return freshState(); }
   }
 
@@ -36,8 +38,16 @@
   /** The same thought, written down before. */
   function twin(s, text) { const t = plainText(text); return t ? live(s).find((x) => !isMix(x) && plainText(x.text) === t) : undefined; }
 
-  // ---- Heat and watts ----
-  // Everything follows from the notes, so two devices would agree on it, and draining a note takes its watts back.
+  // ---- Freshness ----
+  const SMALL = new Set('the and for with that this from into your you are not but what when who how why its was has have had can could would should about than then them they their there these those just like more very some any all one two out our off own der die das und mit ein eine einen für von den dem des ist nicht auf zum zur bei wie wer was wenn'.split(' '));
+  /** The words of a thought that carry it, by their first six letters, so "toaster" and "toasters" are the same. */
+  const core = (text) => new Set(plainText(text).split(' ').filter((w) => w.length > 2 && !SMALL.has(w)).map((w) => w.slice(0, 6)));
+  function alike(a, b) { const small = Math.min(a.size, b.size); if (!small) return 0; let n = 0; for (const w of a) if (b.has(w)) n++; return n / small; }
+  /** Unlike every earlier note: less than half of its words were there before. */
+  function isFresh(s, text) { const mine = core(text); return mine.size > 0 && !live(s).some((x) => !isMix(x) && alike(mine, core(x.text)) >= .5); }
+
+  // ---- Heat and eurekas ----
+  // Everything follows from the notes, so two devices would agree on it, and draining a note takes its eurekas back.
   const critical = (r) => (r < .01 ? 20 : r < .07 ? 5 : r < .27 ? 2 : 1);
   /** The multiplier of the next note: each one within ten minutes of the last makes the bath hotter, up to 5x. */
   function heat(s, now) {
@@ -52,7 +62,7 @@
   function add(s, now, text, more = {}, roll) {
     const words = clean(text);
     if (!words) return null;
-    const item = put(s, { id: newId(now), kind: 'note', text: words, made: now, at: now, ...payFor(s, now, NOTE, roll), ...more });
+    const item = put(s, { id: newId(now), kind: 'note', text: words, made: now, at: now, ...(isFresh(s, words) ? { fresh: true, ...payFor(s, now, FRESH, roll) } : payFor(s, now, NOTE, roll)), ...more });
     if (burns(s) && now < s.boil.from + BOIL) s.boil = { ...s.boil, ids: [...s.boil.ids, item.id] };
     return item;
   }
@@ -99,6 +109,36 @@
     s.boil = { from, out: true };
     return b.over === 'full' && !find(s, id) ? put(s, { id, kind: 'bonus', topic, made: now, at: now, pay: EIGHT }) : null;
   }
+
+  // ---- The farm ----
+  // The machines harvest ideas. The rank follows from everything ever earned, less one step after a stay in the Consumer ward.
+  const RANKS = [['Battery', 0], ['Generator', 10000], ['Power Plant', 60000], ['Reactor', 300000], ['National Grid', 1200000]], SILENT = 3, BACK = 3, FULL = 5;
+  const ideas = (s) => s.items.filter((x) => !x.gone && x.kind === 'note');
+  /** How many ideas each day had. */
+  function perDay(s) { const n = new Map(); for (const x of ideas(s)) { const day = dayKey(x.made); n.set(day, (n.get(day) || 0) + 1); } return n; }
+  function daily(s) { const n = perDay(s); return { first: [...n.keys()].sort()[0] || '', of: (day) => ({ v: Math.min(1, (n.get(day) || 0) / FULL), met: n.has(day) }) }; }
+  /**
+   * Where you stand: { rank 0 to 4, ward, silent, life }. Three days in a row without an idea or a Power Nap lead to the Consumer ward and cost one rank.
+   * One idea gets you out, and the rank is back after three days with an idea.
+   */
+  function farm(s, now) {
+    const g = Game.revive(s.game), today = dayKey(now), kinds = Game.streak(g, daily(s), today).kinds, life = Game.wallet(g, watts(s)).life; let silent = 0, lost = false, back = 0, any = false, ward = false;
+    for (const [day, kind] of kinds) {
+      if (kind === 'met') any = true; if (!any || (g.from && day < g.from)) continue;
+      if (kind === 'met') { silent = 0; ward = false; if (lost && ++back >= BACK) { lost = false; back = 0; } } else if (kind === 'miss') { if (++silent >= SILENT) { ward = lost = true; back = 0; } } else if (kind === 'ice') silent = 0;
+    }
+    const base = RANKS.reduce((r, [, from], i) => (life >= from ? i : r), 0); return { rank: Math.max(0, base - (lost ? 1 : 0)), base, lost, ward, silent, life };
+  }
+  const POWERED = [['cities', 900], ['toasters', 7], ['robot vacuums', 21], ['traffic lights', 12], ['karaoke machines', 34], ['escalators', 55], ['electric toothbrushes', 3], ['vending machines', 26]];
+  /** What the machines did with a day's ideas, or null without one. The two things they powered follow from the date. */
+  function harvest(s, day) {
+    const list = ideas(s).filter((x) => dayKey(x.made) === day), pay = s.items.reduce((n, x) => n + (x.gone ? 0 : (dayKey(x.made) === day ? x.pay || 0 : 0) + (x.patent && dayKey(x.patent) === day ? x.prize || 0 : 0)), 0); if (!list.length) return null;
+    const seed = [...day].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7), [thing, each] = POWERED[pay < 900 ? 1 + seed % (POWERED.length - 1) : seed % POWERED.length], best = list.reduce((a, b) => (b.pay > a.pay ? b : a));
+    return { day, ideas: list.length, pay, thing, things: Math.max(1, Math.round(pay / each)), thoughts: Math.round(pay * 13.7), best: best.text };
+  }
+  /** Two notes with nothing in common, jotted on different days. */
+  function strangers(s, x) { const [a, b] = x.mix.map((id) => find(s, id)); return !!a && !!b && !isMix(a) && !isMix(b) && dayKey(a.made) !== dayKey(b.made) && alike(core(a.text), core(b.text)) === 0; }
+  function feats(s) { const n = perDay(s); return { first: n.size > 0, stream: [...n.values()].some((k) => k >= 25), glitch: live(s).some((x) => isMix(x) && x.patent && strangers(s, x)), thirty: n.size >= 30 }; }
 
   // ---- Lost and found ----
   /** Once a day an old note comes back up. True when a new one did. An empty id means it was opened. */
@@ -148,6 +188,8 @@
     }).join('\n')}`).join('\n\n');
   }
 
+  /** The day of the last idea, or ''. Android's reminders leave that day in peace. */
+  const lastIdea = (s) => [...perDay(s).keys()].sort().at(-1) || '';
   /** What the bubble and the folded tab show, and until when: the fire first, then the heat of the bath. */
   function brief(s, now) {
     const h = heat(s, now), b = boiling(s, now), out = [];
@@ -178,17 +220,17 @@
   function merge(a, b) {
     const items = new Map(a.items.map((x) => [x.id, x]));
     for (const y of b.items) { const x = items.get(y.id); items.set(y.id, x ? newer(x, y) : y); }
-    return structuredClone({ v: 1, items: [...items.values()].sort(byId), boil: fires(a.boil || null, b.boil || null), found: lost(a.found || null, b.found || null) });
+    return structuredClone({ v: 1, items: [...items.values()].sort(byId), boil: fires(a.boil || null, b.boil || null), found: lost(a.found || null, b.found || null), game: Game.merge(a.game, b.game) });
   }
   /** What [theirs] lacks, or null. Notes it does not hold only count with [all], because a message may hold only some. */
   function missing(merged, theirs, all) {
     const known = new Map(theirs.items.map((x) => [x.id, x]));
     const items = merged.items.filter((x) => (known.has(x.id) ? !same(x, known.get(x.id)) : all));
-    return items.length || !same([merged.boil, merged.found], [theirs.boil, theirs.found]) ? { ...merged, items } : null;
+    return items.length || !same([merged.boil, merged.found], [theirs.boil, theirs.found]) || !Game.agrees(merged.game, theirs.game) ? { ...merged, items } : null;
   }
 
   root.Logic = {
-    MINUTE, DAY, NOTE, FUSION, PATENT, EIGHT, WARM, BOIL, IDEAS, LONGEST, dayKey, clock, freshState, revive, live, find, isMix, titleOf, twin, heat, watts, add, fuse, change, patent, patents, patentNo,
-    drain, putBack, usedIn, light, boiling, putOut, dredge, foundOne, see, afloat, search, days, when, asText, brief, plain, same, merge, missing,
+    MINUTE, DAY, NOTE, FRESH, RANKS, isFresh, ideas, daily, farm, harvest, feats, FUSION, PATENT, EIGHT, WARM, BOIL, IDEAS, LONGEST, dayKey, clock, freshState, revive, live, find, isMix, titleOf, twin, heat, watts, add, fuse, change, patent, patents, patentNo,
+    drain, putBack, usedIn, light, boiling, putOut, dredge, foundOne, see, afloat, search, days, when, asText, brief, lastIdea, plain, same, merge, missing,
   };
 })(globalThis);

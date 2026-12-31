@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The machines farm your ideas now, because yours is the most original mind left. Ranks go from Battery to National Grid, and a Harvest Report tells you what you powered.
+- Eurekas take the place of watts, and a fresh idea pays twice as much as one you had before.
+- Three days without an idea bring you to the Consumer ward. One idea gets you out.
+- The duck has a wardrobe with 24 hats, goggles, beaks and kinds of foam.
+- A streak with rewards at 10, 100, 365 and 1,000 days, Power Naps that cover a missed one, a year on the Power Grid, and four achievements.
+- On Android the duck asks for ideas, at most three times a day, with a switch to turn it off.
+
 ## 0.1.0
 
 First playable version, for Android, Windows and the browser.

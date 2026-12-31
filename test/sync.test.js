@@ -164,3 +164,9 @@ test('each device learns the name of the other', async () => {
   assert.deepEqual(heard, { phone: 'MSI', pc: 'x'.repeat(40) });
   pc.stop(); phone.stop();
 });
+
+test('what is bought in the wardrobe arrives, again and again', async () => {
+  const { pc, phone, end } = await two();
+  for (const [from, to, id] of [[pc, phone, 'crown'], [phone, pc, 'laser'], [phone, pc, 'gum']]) { from.state.game.own[id] = { price: 1, at: Date.now() }; from.sync.push(); await until(() => to.state.game.own[id]); }
+  end();
+});

@@ -12,6 +12,9 @@
     ],
     heat: ['', '', 'Lukewarm. Like my reviews.', 'Warmer. Somebody open a window.', 'Hot. Strike while the bath is hot.', "Boiling! Jot it like it's hot!"],
     genius: ["Eureka! I'm not even wearing a towel!", 'Eureka! Somebody run through the streets!'],
+    fresh: ['Nobody thought of that before. We checked.', 'Original. The machines are purring.', 'A small town just lit up.', 'Harvested. Delicious.'],
+    ward: ['It is cold in here. One idea, please.'],
+    out: ['Warm water! You are a genius again.'],
     good: ['Ooh. Say that again, slower.', 'That bulb was not even plugged in.'],
     twin: ['You had that idea {when}. It floats right there.'],
     loaded: ['One in. Throw me another.'],
@@ -44,6 +47,8 @@
     'A subscription for {a}, paid in {b}.', '{A}, but only when {b} is not looking.', 'Insert {b}, receive {a}. Returns are version two.', 'Everything you hate about {b}, solved by {a}.',
     'The first {b} you can trust with {a}.', '{A} so good that {b} filed a complaint.',
   ];
+  // While a day has no idea yet, the duck gets needier. The same three lines stand in Nags.kt.
+  const NAGS = ['Any ideas?', 'Any ideas now?', 'It is fine. I will ask the toaster.'];
   const pick = (list, roll = Math.random) => list[Math.min(list.length - 1, Math.floor(roll() * list.length))];
   const last = {};
   /** A line for a moment, never the same one twice in a row. */
@@ -55,5 +60,5 @@
   const QUESTIONS = Object.entries(ASKS).flatMap(([way, list]) => list.map((text) => ({ way, text })));
   /** A question, another one than [not]. */
   const ask = (not, roll) => pick(QUESTIONS.filter((q) => q.text !== not), roll);
-  root.Words = { LINES, ASKS, PITCHES, QUESTIONS, line, ask };
+  root.Words = { LINES, NAGS, ASKS, PITCHES, QUESTIONS, line, ask };
 })(globalThis);

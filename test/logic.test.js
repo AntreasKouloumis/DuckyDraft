@@ -14,7 +14,7 @@ test('a note is trimmed, and an empty one is no note', () => {
 test('notes within ten minutes heat the bath up to 5x, then it cools', () => {
   const s = L.freshState(), paid = [];
   for (let i = 0; i < 7; i++) paid.push(L.add(s, T + i * 9 * MIN, `note ${i}`, {}, dull).pay);
-  assert.deepEqual(paid, [50, 100, 150, 200, 250, 250, 250]);
+  assert.deepEqual(paid, [100, 100, 150, 200, 250, 250, 250], 'only the first one is fresh');
   assert.equal(L.heat(s, T + 54 * MIN + 1).n, 5);
   assert.deepEqual(L.heat(s, T + 65 * MIN), { n: 1, left: 0 });
 });
@@ -150,4 +150,38 @@ test('what was saved comes back, and rubbish does not break anything', () => {
   const s = bath('one');
   assert.ok(L.same(L.revive(JSON.stringify(s)), s));
   for (const bad of [null, '', '{', '[]', '{"items":3}', '{"items":[null,{"id":4}]}']) assert.equal(L.live(L.revive(bad)).length, 0);
+});
+
+// ---- The farm ----
+const day = (d, h = 12) => new Date(2026, 10, d, h).getTime();
+test('a fresh idea pays double, one like an earlier one does not', () => {
+  const s = L.freshState(); assert.equal(L.add(s, day(1), 'a toaster for socks', {}, dull).pay, 100);
+  assert.equal(L.add(s, day(2), 'toasters', {}, dull).pay, 50); assert.equal(L.add(s, day(3), 'a museum for bad smells', {}, dull).pay, 100); assert.equal(L.add(s, day(4), '!!!', {}, dull).pay, 50);
+  assert.equal(L.add(s, day(5), 'ένα μουσείο για κακές μυρωδιές', {}, dull).pay, 100, 'in any language');
+});
+test('every new idea wins the day, and five fill its square', () => {
+  const s = L.freshState(); for (let i = 0; i < 3; i++) L.add(s, day(1) + i, `idea ${i}`, {}, dull); L.fuse(s, day(2), 'a', 'b', made, dull);
+  assert.deepEqual(L.daily(s).of('2026-11-01'), { v: .6, met: true }); assert.equal(L.daily(s).of('2026-11-02').met, false, 'an invention alone is no new idea');
+});
+test('three silent days cost a rank and end in the Consumer ward, one idea gets you out', () => {
+  const s = L.freshState(); s.game.from = '2026-11-01'; const x = L.add(s, day(1), 'a lamp', {}, dull); s.items = [{ ...x, pay: 70000 }];
+  assert.deepEqual([L.farm(s, day(2)).rank, L.farm(s, day(2)).ward], [2, false]);
+  // The first freeze covers the 2nd, so the silence counts from the 3rd
+  assert.equal(L.farm(s, day(5)).ward, false); const f = L.farm(s, day(6)); assert.deepEqual([f.ward, f.rank, f.base], [true, 1, 2]);
+  L.add(s, day(6), 'umbrella', {}, dull); assert.deepEqual([L.farm(s, day(6)).ward, L.farm(s, day(6)).rank], [false, 1]);
+  L.add(s, day(7), 'karaoke', {}, dull); L.add(s, day(8), 'pillow', {}, dull); assert.equal(L.farm(s, day(8)).rank, 2, 'three days with an idea bring the rank back');
+  const old = L.freshState(); old.game.from = '2026-11-20'; L.add(old, day(1), 'a lamp', {}, dull); assert.equal(L.farm(old, day(20)).ward, false, 'nobody starts in the ward');
+});
+test('the harvest of a day is always the same', () => {
+  const s = L.freshState(); assert.equal(L.harvest(s, '2026-11-01'), null); L.add(s, day(1), 'a lamp', {}, dull); L.add(s, day(1) + 9, 'a museum for bad smells', {}, () => .005);
+  const h = L.harvest(s, '2026-11-01'); assert.equal(h.ideas, 2); assert.equal(h.pay, 100 + 100 * 2 * 20); assert.equal(h.best, 'a museum for bad smells'); assert.deepEqual(L.harvest(s, '2026-11-01'), h); assert.ok(h.things >= 1);
+});
+test('the achievements of the farm', () => {
+  const s = L.freshState(); assert.equal(L.feats(s).first, false); const a = L.add(s, day(1), 'toaster', {}, dull), b = L.add(s, day(2), 'umbrella', {}, dull); assert.deepEqual(L.feats(s), { first: true, stream: false, glitch: false, thirty: false });
+  const m = L.fuse(s, day(2), a.id, b.id, made, dull); L.change(s, day(2), m.id, { text: 'dry toast' }); assert.equal(L.feats(s).glitch, false); L.patent(s, day(2), m.id); assert.equal(L.feats(s).glitch, true);
+  for (let i = 0; i < 25; i++) L.add(s, day(3) + i, `n ${i}`, {}, dull); assert.equal(L.feats(s).stream, true);
+});
+
+test('the last idea tells the reminders which day to leave in peace', () => {
+  const s = L.freshState(); assert.equal(L.lastIdea(s), ''); L.add(s, day(3), 'lamp', {}, dull); L.add(s, day(2), 'pillow', {}, dull); assert.equal(L.lastIdea(s), '2026-11-03');
 });

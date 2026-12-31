@@ -13,6 +13,8 @@
     <string name="pair">Connect</string>
     <string name="pairing">Connecting with your PC…</string>
     <string name="scan_failed">The scanner did not start: %1$s</string>
+    <string name="nags_blocked">Notifications are blocked. Allow them for DuckyDraft in Android\'s settings.</string>
+    <string name="channel_nags">The duck asks</string>
     <string name="channel_bubble">Bubble</string>
     <color name="deep">#06343A</color>
     <color name="tile">#0D565E</color>

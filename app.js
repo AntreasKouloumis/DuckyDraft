@@ -33,10 +33,13 @@
     for (const id of [loaded, ...pair]) { const x = id && !list.some((y) => y.id === id) && L.find(state, id); if (x) list = [x, ...list.slice(0, most - 1)]; }
     Bubbles.show(list, L.foundOne(state), from); $('count').textContent = all.length || '';
     $('book').setAttribute('aria-label', `Notebook, ${all.length} ${all.length === 1 ? 'note' : 'notes'}`); $('try').hidden = !!all.length; $('undo').hidden = !taken;
-    gauge();
+    gauge(); harvest(); game.update(); dressUp();
   }
+  /** The duck in the big bath wears what the wardrobe says. */
+  let ward = false, look = '';
+  function dressUp() { const g = Game.revive(state.game), f = L.farm(state, now()), wear = Game.look(g, Hero, Game.streak(g, L.daily(state), L.dayKey(now())).best), key = Object.values(wear).map((x) => x.id).join() + f.ward; ward = f.ward; if (key !== look) { look = key; Scene.wear(wear, f.ward); } }
   const HEAT = ['', 'Cold', 'Lukewarm', 'Warm', 'Hot', 'Boiling'];
-  /** The heat, the fire and the watts, which change with time. */
+  /** The heat, the fire and the eurekas, which change with time. */
   function gauge() {
     const t = now(), h = L.heat(state, t), b = L.boiling(state, t);
     $('warm').textContent = HEAT[h.n]; $('times').textContent = `${h.n}x`; $('cool').style.transform = `scaleX(${(h.left / L.WARM).toFixed(3)})`;
@@ -55,10 +58,13 @@
   }
   let told = '';
   /** The heat for the bubble or the folded tab. The test lab keeps its own to itself. */
-  function tell() { if (!phone || lab) return; const s = JSON.stringify(L.brief(state, now())); if (s !== told) { told = s; phone.brief(s); } }
+  let toldDay = null;
+  function tell() { if (!phone || lab) return; const s = JSON.stringify(L.brief(state, now())); if (s !== told) { told = s; phone.brief(s); } const day = L.lastIdea(state); if (phone.idea && day !== toldDay) { toldDay = day; phone.idea(day); } }
   let counting = 0;
-  function count() { const to = L.watts(state), from = shown, t0 = performance.now(), me = ++counting; const step = (t) => { if (me !== counting) return; const k = Math.min(1, (t - t0) / 700); shown = from + (to - from) * (1 - (1 - k) ** 3); $('watts').textContent = number(shown); if (k < 1) requestAnimationFrame(step); }; if (from === to || calm.matches) { shown = to; $('watts').textContent = number(to); } else requestAnimationFrame(step); }
-  /** Watts fly from a place on the page into the score. */
+  /** What can be spent. The wardrobe takes from it, the ideas fill it. */
+  const purse = () => Game.wallet(Game.revive(state.game), L.watts(state)).have;
+  function count() { const to = purse(), from = shown, t0 = performance.now(), me = ++counting; const step = (t) => { if (me !== counting) return; const k = Math.min(1, (t - t0) / 700); shown = from + (to - from) * (1 - (1 - k) ** 3); $('watts').textContent = Game.short(shown); if (k < 1) requestAnimationFrame(step); }; if (from === to || calm.matches) { shown = to; $('watts').textContent = Game.short(to); } else requestAnimationFrame(step); }
+  /** Eurekas fly from a place on the page into the score. */
   function gain(n, x, y, note = '') {
     const e = make('div', n >= 1000 ? 'gain big' : 'gain', `+${number(n)}${note}`), to = $('watts').getBoundingClientRect(); document.body.append(e);
     const w = e.offsetWidth / 2, sx = Math.max(8, Math.min(innerWidth - w * 2 - 8, x - w)), at = (a, b, s) => `translate(${a}px,${b}px) scale(${s})`;
@@ -70,17 +76,42 @@
     e.animate([{ transform: 'translate(-50%,-50%) scale(4) rotate(-14deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.92) rotate(-5deg)', opacity: 1, offset: .16 }, { transform: 'translate(-50%,-50%) scale(1) rotate(-5deg)', opacity: 1, offset: .24 }, { transform: 'translate(-50%,-50%) scale(1) rotate(-5deg)', opacity: 1, offset: .86 }, { transform: 'translate(-50%,-60%) scale(.9) rotate(-5deg)', opacity: 0 }], { duration: 1500, easing: 'ease-out' }).onfinish = () => { e.hidden = true; };
   }
 
+  /** Every machine on Earth lights up: rows of windows, from the bulb outwards. */
+  function lights() {
+    if (calm.matches) return; const c = $('grid'), q = c.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, step = Math.max(15, Math.sqrt(W * H / 900)), all = []; c.width = W * k; c.height = H * k; c.hidden = false; q.scale(k, k);
+    for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) all.push([x, y, Math.hypot(x - W / 2, y - H * .3) / Math.hypot(W, H) + Math.random() * .1, .4 + Math.random() * .6]);
+    const t0 = performance.now(), frame = (t) => { const age = (t - t0) / 1000; q.clearRect(0, 0, W, H); if (age > 2.4) { c.hidden = true; return; } for (const [x, y, d, b] of all) { const on = age - d * 1.3; if (on < 0) continue; const a = Math.min(1, on * 9) * b * Math.min(1, (2.4 - age) * 1.6), flash = Math.max(0, 1 - on * 4); q.fillStyle = `rgb(255 ${210 + flash * 45} ${90 + flash * 165} / ${a * .8})`; const s = step * (.2 + flash * .22); q.fillRect(x - s / 2, y - s / 2, s, s); } requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+  }
+  const flashOut = () => { Scene.flash(.7); Scene.shake(6); const m = Scene.mouth(); Scene.drops(m.x, m.y, 30, 1.3); };
+
+  // ---- The farm ----
+  /** The Harvest Report of the last day with an idea, or the way into the Consumer ward. Each device tells it once. */
+  const seen = {}; const mark = (name, value) => { if (lab) { const old = seen[name]; seen[name] = value; return old; } try { const old = localStorage.getItem(`${KEY}.${name}`); localStorage.setItem(`${KEY}.${name}`, value); return old; } catch { const old = seen[name]; seen[name] = value; return old; } };
+  function harvest() {
+    const t = now(), today = L.dayKey(t), f = L.farm(state, t);
+    // After a stay in the ward nobody wants the report of last week
+    if (f.ward) mark('report', today);
+    if (mark('ward', f.ward ? '1' : '0') === '0' && f.ward) { game.tell({ top: 'Consumer ward', title: 'Your mind was declared ordinary', text: ['Three days without an idea. The machines cooled your bath and turned it grey.', 'One idea proves them wrong.'], rows: f.base ? [['Your rank', L.RANKS[f.rank][0]]] : [], close: 'I have an idea', mood: 'sad', tone: '#9fb0b5' }); return; }
+    const was = mark('report', today); if (was === today || !was) return;
+    const days = L.ideas(state).filter((x) => L.dayKey(x.made) < today && L.dayKey(x.made) >= was).map((x) => L.dayKey(x.made)).sort(), h = days.length && L.harvest(state, days.at(-1)); if (!h) return;
+    const when = L.when(new Date(`${h.day}T12:00`).getTime(), t);
+    game.tell({ top: 'Harvest Report', title: `${when[0].toUpperCase()}${when.slice(1)} you powered ${number(h.things)} ${h.thing}`, text: `And ${number(h.thoughts)} shower thoughts. The machines say thank you.`, rows: [['Ideas', String(h.ideas)], ['Eurekas', number(h.pay)], ['Your rank', L.RANKS[f.rank][0]], ['Tastiest', short(h.best, 26)]], close: 'You are welcome', mood: 'win' });
+  }
+  /** The duck asks when a day has no idea yet: at most three times, and only when it may. */
+  let nags = true; try { nags = localStorage.getItem(KEY + '.nags') !== 'off'; } catch { /* storage is off */ }
+  function nag() { const day = L.dayKey(now()); if (!nags || !L.live(state).length || L.daily(state).of(day).met) return false; const [d, n] = (mark('asked', '') || ' ').split(' '), k = d === day ? Number(n) : 0; mark('asked', `${day} ${Math.min(3, k + 1)}`); if (k >= 3) return false; say(Words.NAGS[k]); return true; }
+
   // ---- Jotting ----
   /** True when the note went in. */
   function jot(text, more) {
     const t = now(), old = L.twin(state, text);
     if (old) { quote('twin', { when: L.when(old.made, t) }); const b = Bubbles.find(old.id); if (b) { b.vy -= 420; b.hot = 1; Scene.wake(); } else Scene.quack(); Sound.quack(); return true; }
-    const x = L.add(state, t, text, more, roll); if (!x) return false;
+    const cold = ward, x = L.add(state, t, text, more, roll); if (!x) return false;
     save(); const b = L.boiling(state, t), from = Scene.jot(x.heat); paint(from);
     Sound.jot(x.heat); buzz(x.crit > 1 ? '30,50,30,50,120' : 12); gain(x.pay, from.x, from.y - 30, x.crit > 1 ? `, ${x.crit}x` : '');
-    if (x.crit > 1) { Scene.genius(x.crit); Sound.genius(x.crit); if (x.crit === 20) slam('Eureka!'); }
+    if (x.crit > 1) { Scene.genius(x.crit); Sound.genius(x.crit); if (x.crit === 20) { slam('Stroke of Genius', 'min(64px, 11.5vw)'); lights(); } }
     if (b && !b.over) say(Words.ask($('line').textContent).text);
-    else if (!b) { const n = L.live(state).length; if (x.crit >= 5) quote('genius'); else if (x.crit > 1) quote('good'); else if (n === 1) quote('one'); else if (n === 2) quote('two'); else if (x.heat > 1 && Math.random() < .4) say(Words.LINES.heat[x.heat]); else quote('jot'); }
+    else if (!b) { const n = L.live(state).length; if (cold && !ward) { quote('out'); Sound.genius(5); flashOut(); } else if (x.crit >= 5) quote('genius'); else if (x.crit > 1) quote('good'); else if (n === 1) quote('one'); else if (n === 2) quote('two'); else if (x.heat > 1 && Math.random() < .4) say(Words.LINES.heat[x.heat]); else if (x.fresh && Math.random() < .5) quote('fresh'); else quote('jot'); game.mood('win', x.crit > 1 ? 1 : .5); }
     return true;
   }
   $('jot').addEventListener('submit', (e) => { e.preventDefault(); Sound.ready(); if (fusing) return; if (jot($('said').value)) $('said').value = ''; else { Scene.quack(); Sound.quack(); } grow(); $('said').focus(); });
@@ -209,16 +240,17 @@
   let was = null;
   function openSettings() {
     if ($('settings').open) return;
-    $('sound').checked = sound; $('backup').value = ''; $('copyNote').textContent = 'Loading a backup adds its notes. Nothing of yours is lost.'; $('labToggle').textContent = lab ? 'Leave' : 'Open';
+    $('sound').checked = sound; $('nags').checked = phone && phone.nags ? phone.nags() : nags; $('backup').value = ''; $('copyNote').textContent = 'Loading a backup adds its notes. Nothing of yours is lost.'; $('labToggle').textContent = lab ? 'Leave' : 'Open';
     if (phone) $('bubble').checked = phone.bubble();
     if (onPc) { const p = phone.place(); $('corner').value = p.corner; $('padX').value = p.x; $('padY').value = p.y; freePlace(); $('startup').checked = phone.startup(); $('big').checked = phone.big(); }
     if (onPc) { $('relay').value = phone.relay(); $('relayRow').hidden = false; $('relayField').hidden = true; }
     was = read(); turnTo(tabs[0]); openPane($('settings'));
   }
-  $('gear').addEventListener('click', openSettings);
+  $('gear').addEventListener('click', () => openSettings());
   $('settings').addEventListener('close', ({ target: d }) => { if (d.returnValue === 'save') { d.returnValue = ''; keepSettings(); } });
   function keepSettings() {
     sound = $('sound').checked; Sound.on = sound; try { localStorage.setItem(SOUND, sound ? 'on' : 'off'); } catch { /* storage is off */ }
+    nags = $('nags').checked; try { localStorage.setItem(KEY + '.nags', nags ? 'on' : 'off'); } catch { /* storage is off */ } if (phone && phone.setNags) phone.setNags(nags);
     const next = read(), old = was, changed = (name) => next[name] !== old[name]; was = next;
     if (changed('bubble')) phone.setBubble(next.bubble);
     if (changed('startup')) phone.setStartup(next.startup);
@@ -304,16 +336,23 @@
     $('settings').close(); layout(); paint(); Bubbles.settle(); count(); quote('hello');
   }
   $('labToggle').addEventListener('click', () => enter(!lab)); $('labLeave').addEventListener('click', () => enter(false));
-  $('labGenius').addEventListener('click', () => { luck = 0; say('The next one is a Eureka. Jot something.'); $('said').focus(); });
+  $('labGenius').addEventListener('click', () => { luck = 0; say('The next one is a Stroke of Genius. Jot something.'); $('said').focus(); });
   $('labWarm').addEventListener('click', () => { offset += 10 * L.MINUTE; paint(); say('Ten minutes later. I fell asleep.'); }); $('labLost').addEventListener('click', () => { offset += 4 * L.DAY; morning(); paint(); });
+
+  // ---- The character ----
+  const game = Play.open({
+    hero: Hero, name: 'DuckyDraft', place: $('heroSpot'), get: () => state, save, now, lab: () => lab, changed: () => { count(); dressUp(); },
+    sound: { key: () => Sound.pop(), buy: () => Sound.genius(5), win: () => Sound.genius(20), no: () => Sound.quack() },
+  });
+  Hero.now = now;
 
   // ---- Start ----
   /** The old note of the day comes up. */
   function morning() { if (L.dredge(state, now())) { quote('found'); save(); return true; } save(); return false; }
   Scene.jolt = (x, y) => { $('app').style.transform = x || y ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; };
-  state = load(); Bubbles.start($('bath'), calm); if (!Scene.start($('scene'))) document.body.classList.add('flat');
-  layout(); const lost = morning(); paint(); Bubbles.settle(); shown = L.watts(state); count(); deskHigh = $('desk').offsetHeight;
-  if (!lost) { const n = L.live(state).length; quote(n === 0 ? 'empty' : n === 1 ? 'one' : 'hello'); }
+  state = load(); Game.begin(state.game, L.dayKey(now())); Bubbles.start($('bath'), calm); if (!Scene.start($('scene'))) document.body.classList.add('flat');
+  layout(); const lost = morning(); paint(); Bubbles.settle(); shown = purse(); count(); deskHigh = $('desk').offsetHeight;
+  if (!lost) { const n = L.live(state).length; if (ward) quote('ward'); else if (!nag()) quote(n === 0 ? 'empty' : n === 1 ? 'one' : 'hello'); }
   addEventListener('resize', () => { layout(); paint(); }); setInterval(gauge, 1000);
   /** What another tab, the sheet over another app or the other device holds. No note is lost. */
   function absorb(other) {
@@ -327,7 +366,7 @@
     paint(); count();
   }
   addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) absorb(load()); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (sync) sync.hurry(); absorb(load()); if (morning()) paint(); gauge(); if (onPc) type(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (sync) sync.hurry(); absorb(load()); if (morning()) paint(); else if (!ward) nag(); gauge(); if (onPc) type(); });
 
   // ---- Inside the Android and the Windows app ----
   /** Ready to write, with the keyboard up on a phone. */
@@ -339,7 +378,7 @@
     /** How much of the page lies behind Android's navigation bar, in CSS pixels. */
     bar(px) { document.documentElement.style.setProperty('--bar', `${px}px`); layout(); paint(); },
     /** True when there was something to close. */
-    back() { const d = document.querySelector('dialog[open]'); if (d) d.close(); return !!d; },
+    back() { if (game.close()) return true; const d = document.querySelector('dialog[open]'); if (d) d.close(); return !!d; },
   };
   if (phone) {
     $('bubbleRow').hidden = $('linkTab').hidden = false; $('linkTab').lastChild.textContent = onPc ? 'Phone app' : 'PC'; $('pageLink').setAttribute('aria-label', onPc ? 'Phone app' : 'PC'); DuckyDraft.dress();

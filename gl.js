@@ -179,6 +179,7 @@ void main() {
     };
   }
   const shapes = new Map();
+  // Anything else that wants the same shapes asks here, so each is modelled once
   const shape = (name) => { if (!shapes.has(name)) shapes.set(name, Clay.SHAPES[name]()); return shapes.get(name); };
   root.GL3 = { mul, move, grow, rotX, rotY, rotZ, all, lin, open, shape };
 })(globalThis);

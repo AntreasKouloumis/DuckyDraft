@@ -1,5 +1,6 @@
 package com.antreaskouloumis.duckydraft
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
@@ -8,6 +9,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Outline
 import android.net.Uri
@@ -60,7 +62,7 @@ open class MainActivity : Activity() {
         keepClearOfBars(frame)
         setContentView(frame)
         screens += this
-        if (floating) window.setDimAmount(0.6f) else if (state == null) { offerBubble(); opened(intent) }
+        if (floating) window.setDimAmount(0.6f) else if (state == null) { firstQuestions(); opened(intent) }
     }
 
     override fun onStart() {
@@ -68,6 +70,8 @@ open class MainActivity : Activity() {
         Store.screens++
         Link.hold(this, this)
         fresh = floating
+        Nags.clear(this)
+        Nags.schedule(this)
         BubbleService.refresh()
         web.onResume()
     }
@@ -167,6 +171,16 @@ open class MainActivity : Activity() {
         fun setBubble(on: Boolean) = runOnUiThread { turnBubble(on) }
 
         @JavascriptInterface
+        fun nags() = Store.has(app, "nags", true) && noticesAllowed()
+
+        @JavascriptInterface
+        fun setNags(on: Boolean) = runOnUiThread {
+            Store.set(app, "nags", on)
+            Nags.schedule(app)
+            if (on && !noticesAllowed()) askNotices()
+        }
+
+        @JavascriptInterface
         fun scan() = runOnUiThread { scanCode() }
 
         @JavascriptInterface
@@ -212,11 +226,29 @@ open class MainActivity : Activity() {
         opened(intent)
     }
 
-    // ---------- the bubble ----------
+    // ---------- the duck's questions and the bubble ----------
 
-    /** Once, on the first start. */
-    private fun offerBubble() {
+    private fun noticesAllowed() = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    private fun askNotices() {
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTICES)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, names: Array<String>, results: IntArray) {
+        run("DuckyDraft.dress()")
+        // The running bubble's notification appears only when it is posted again
+        if (noticesAllowed()) BubbleService.start(this)
+        if (!Store.has(this, "asked")) offerBubble()
+        else if (!noticesAllowed()) Toast.makeText(this, R.string.nags_blocked, Toast.LENGTH_LONG).show()
+    }
+
+    /** Once, on the first start: the duck's questions, then the bubble. */
+    private fun firstQuestions() {
         if (Store.has(this, "asked")) return
+        if (noticesAllowed()) offerBubble() else askNotices()
+    }
+
+    private fun offerBubble() {
         Store.set(this, "asked", true)
         AlertDialog.Builder(this).setMessage(R.string.bubble_offer)
             .setPositiveButton(R.string.turn_on) { _, _ -> turnBubble(true) }
@@ -254,6 +286,7 @@ open class MainActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val NOTICES = 7
         private val screens = mutableSetOf<MainActivity>()
 
         /** The link changed, so the settings' words do too. */

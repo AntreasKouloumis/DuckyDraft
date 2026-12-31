@@ -3,6 +3,15 @@
   const { mul, move, grow, rotX, rotY, rotZ, all, lin } = GL3, { sin, cos, random, PI, exp, min, max, hypot } = Math;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const C = Object.fromEntries(Object.entries({ duck: '#ffb300', beak: '#ff7a14', white: '#f3f5f1', hair: '#f4f7f8', brass: '#f0913a', black: '#0b0f12', strap: '#6b3a1e', water: '#4fb0b3', foam: '#ffffff', cord: '#12181b', wire: '#ffcf70', glass: '#bfe9ee' }).map(([k, v]) => [k, lin(v)]));
+  // ---- The wardrobe ----
+  // Things from hero.js are drawn by the maker of doll.js, with its shapes and materials turned into those of this scene
+  let worn = null, ward = false; const known = new Map(), BLACK = [0, 0, 0];
+  function keep(key, build) { if (!known.has(key)) { const name = `worn ${known.size}`; known.set(key, name); Clay.SHAPES[name] = () => { const s = build(), n = s.v.length / 8, v = new Float32Array(n * 7); for (let i = 0; i < n; i++) { v.set(s.v.subarray(i * 8, i * 8 + 6), i * 7); v[i * 7 + 6] = 1; } return { v, i: s.i }; }; } return known.get(key); }
+  /** Splits what [fn] draws into solid things and glass, placed by [M]. */
+  function dress(M, fn, solid, clear) {
+    const list = [], D = Doll.maker(list, time, calm.matches, keep); D.group(M, () => fn(D));
+    for (const x of list) if (x.kind === 2) clear.push({ mesh: x.mesh, M: x.M, base: x.base, mat: x.mat, kind: 3, alpha: x.a }); else solid.push({ mesh: x.mesh, M: x.M, base: x.kind === 3 ? BLACK : x.base, own: x.glow || (x.mat[1] > .5 ? x.base.map((v) => v * .16) : BLACK), mat: x.kind === 3 ? [.6, 0, 0, 0] : x.mat[1] > .5 ? [x.mat[0], .3, 1.2, x.mat[3]] : x.mat });
+  }
   const EYE = [0, 3.5, 9.4], PITCH = .262;
   let gl, W = 0, H = 0, unit = 90, VP, shiftX = 0, shiftY = 0, time = 0, before = 0, slow = 0, frames = 0, busyUntil = 0;
   const parts = [], hooks = [];
@@ -49,8 +58,8 @@
     for (const k in S) { const s = S[k]; for (let i = 0; i < 3; i++) { s.s += ((s.to - s.v) * s.stiff - s.s * s.damp) * dt / 3; s.v += s.s * dt / 3; } }
     Bubbles.step(dt, time);
     const still = calm.matches ? 0 : 1, hot = (A.heat - 1) / 4, ease = (from, to, k) => from + (to - from) * (1 - exp(-k * dt));
-    A.fire = ease(A.fire, A.boil ? 1.15 : .16 + hot * .78, 3); A.flash *= exp(-5.5 * dt); A.shake *= exp(-6 * dt); if (A.shake < .2) A.shake = 0;
-    const flicker = A.charge ? (random() < .35 ? .15 : 1.5) : 1; A.bulb = ease(A.bulb, (.42 + hot * .55 + (A.boil ? .2 : 0)) * flicker + A.glow, A.charge ? 40 : 6); A.glow *= exp(-2.4 * dt);
+    A.fire = ease(A.fire, ward ? 0 : A.boil ? 1.15 : .16 + hot * .78, 3); A.flash *= exp(-5.5 * dt); A.shake *= exp(-6 * dt); if (A.shake < .2) A.shake = 0;
+    const flicker = A.charge ? (random() < .35 ? .15 : 1.5) : 1; A.bulb = ease(A.bulb, (ward ? .06 : .42 + hot * .55 + (A.boil ? .2 : 0)) * flicker + A.glow, A.charge ? 40 : 6); A.glow *= exp(-2.4 * dt);
     const jolt = A.shake + A.charge * A.charge * 9; A.dx = (random() - .5) * 2 * jolt * still; A.dy = (random() - .5) * 2 * jolt * still;
     Scene.jolt(A.dx, A.dy);
 
@@ -72,6 +81,16 @@
       { mesh: 'foam', M: all(move(0, 1.10 + bob * .4, 0), grow(.985, .9, .985)), base: C.foam, mat: [.7, 0, .3, .5] }, { mesh: 'cap', M: H0, base: C.brass, mat: brass }, { mesh: 'cord', M: H0, base: C.cord, mat: [.7, 0, .3, .1] }, { mesh: 'wire', M: H0, base: C.wire, own: [3 * glow, 1.7 * glow, .5 * glow], mat: [.5, 0, 0, 0] },
     ];
     const clear = [{ mesh: 'water', M: move(0, 1.0 + bob * .3, 0), base: C.water, mat: [.08, 0, 1.2, .2], kind: 1, alpha: .94 }, { mesh: 'glass', M: all(brow, move(0, .12, .68), rotX(-.06)), base: C.glass, mat: [.05, 0, 1.4, .1], kind: 3, alpha: .16 }, { mesh: 'bulb', M: H0, base: [1, .7, .25], own: [.95 * glow, .48 * glow, .08 * glow], mat: [.05, 0, 1.3, .1], kind: 3, alpha: .16 + .34 * min(1, glow) }];
+
+    if (worn) {
+      const swap = (name, next) => { const b = bodies.find((x) => x.mesh === name); if (b) Object.assign(b, next); }, out = (name) => { const list = name === 'glass' ? clear : bodies, i = list.findIndex((x) => x.mesh === name); if (i >= 0) list.splice(i, 1); }, { beak, foam } = worn;
+      if (beak.id !== 'orange') swap('beak', { base: lin(beak.c), mat: beak.metal ? [.2, 1, 1, .1] : rubber, own: beak.glow ? lin(beak.c, .7) : beak.metal && beak.id === 'golden' ? lin('#5a3403', .5) : BLACK });
+      if (foam.id !== 'white') { out('foam'); if (!ward) dress(move(0, 1.10 + bob * .4, 0), (d) => Hero.foam(d, foam), bodies, clear); }
+      if (worn.goggles.id !== 'workshop') { out('goggles'); out('glass'); dress(brow, (d) => Hero.goggles(d, worn.goggles), bodies, clear); }
+      if (worn.hat.id !== 'none') dress(D, (d) => Hero.hat(d, worn.hat), bodies, clear);
+    }
+    // In the Consumer ward the foam is gone
+    if (ward) { const i = bodies.findIndex((x) => x.mesh === 'foam'); if (i >= 0) bodies.splice(i, 1); }
 
     // ---- Steam, fire and light ----
     const steam = still * (.5 + hot * 5 + (A.boil ? 5 : 0) + A.charge * 24) * dt; if (random() < steam) { const p = project([(random() - .5) * 2.8, 1.3, .5 * random()]); add({ kind: 3, x: p.x, y: p.y, vx: (random() - .5) * 20, vy: -34 - random() * 40, w: unit * .16, grow: unit * .2, life: 2 + random(), color: [.72, .9, .9, .13 + hot * .07], a: random() * 9 }); }
@@ -103,6 +122,8 @@
   root.Scene = {
     start, layout, project, sparks, drops, puff, ring, shake, flash, eases: true, hot: false, jolt() {}, wake,
     get time() { return time; },
+    /** What the duck wears, by slot, and whether it sits in the cold grey bath of the Consumer ward. */
+    wear(look, cold) { worn = look; if (cold !== ward) { ward = cold; document.body.classList.toggle('ward', cold); } wake(); },
     mood(heat, boil) { A.heat = heat; A.boil = boil; },
     quack() { S.beak.v = 1; S.beak.s = 6; S.flat.s += 2.2; wake(); },
     pop(x, y, r, sort) { ring(x, y, r * 1.3, sort ? [1, .8, .3, .7] : [.7, 1, 1, .7], .3); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI + random() * .3, v = 90 + random() * 150; add({ kind: 5, x: x + cos(a) * r * .8, y: y + sin(a) * r * .8, vx: cos(a) * v, vy: sin(a) * v, g: 500, w: 1.5 + random() * 3, life: .3 + random() * .35, color: sort ? [1, .85, .4, .9] : [.8, 1, 1, .9] }); } wake(); },

@@ -153,6 +153,13 @@ open class Bridge(private val app: Context) {
         Handler(Looper.getMainLooper()).post { BubbleService.refresh() }
     }
 
+    /** The day of the last idea. The duck asks only on days without one. */
+    @JavascriptInterface
+    fun idea(day: String) {
+        Store.setIdea(app, day)
+        Nags.schedule(app)
+    }
+
     @JavascriptInterface
     fun bubble() = Store.has(app, "bubble") && Settings.canDrawOverlays(app)
 
