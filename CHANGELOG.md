@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The app can live in the VitaGrade hub, which holds the bubbles or tabs of all VitaGrade apps in one. While the hub is on, the app's own bubble or tab stays away.
+- On Windows the page opens inside the hub's window while the hub is on, so there is no second window to fold.
+- The Android app asks for notifications and the bubble after every install. It no longer skips the question when a backup restores the old answer, or when the hub opens it first.
+- The sheet has the same size and runs on behind the navigation bar in all eight apps.
+- The top bar is the same in all eight apps: the light bulb with what you own on the left, the menu and your character on the right. The heat of the bath and the notebook are below it.
 - The machines farm your ideas now, because yours is the most original mind left. Ranks go from Battery to National Grid, and a Harvest Report tells you what you powered.
 - Eurekas take the place of watts, and a fresh idea pays twice as much as one you had before.
 - Three days without an idea bring you to the Consumer ward. One idea gets you out.

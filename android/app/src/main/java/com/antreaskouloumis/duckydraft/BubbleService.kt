@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -118,18 +119,14 @@ class BubbleService : Service() {
         val view = bubble ?: return
         val marks = marks ?: return
         if (leaving) return
-        // The app and its sheet do not need the bubble on top of them
-        val wanted = Store.screens == 0
+        // The app and its sheet do not need the bubble on top of them. The hub shows it in its own.
+        val wanted = Store.screens == 0 && !Door.covered(this)
         if (wanted != shown) {
             shown = wanted
             if (wanted) popIn() else popOut { view.visibility = View.GONE }
         }
-        val now = System.currentTimeMillis()
-        val phase = Store.brief(this)?.phase(now)
-        marks.phase = phase
-        marks.left = phase?.left(now) ?: 0f
-        marks.invalidate()
-        view.contentDescription = listOfNotNull(getString(R.string.app_name), phase?.words).joinToString(": ")
+        view.contentDescription = marks.read(this)
+        val phase = marks.phase
         main.removeCallbacks(again)
         if (shown && phase != null) main.postDelayed(again, 4000)
     }
@@ -140,6 +137,16 @@ class BubbleService : Service() {
         var left = 0f
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val unit = resources.displayMetrics.density
+
+        /** Takes in what the page left behind, and puts it into words. */
+        fun read(context: Context): String {
+            val now = System.currentTimeMillis()
+            val phase = Store.brief(context)?.phase(now)
+            this.phase = phase
+            left = phase?.left(now) ?: 0f
+            invalidate()
+            return listOfNotNull(context.getString(R.string.app_name), phase?.words).joinToString(": ")
+        }
 
         override fun onDraw(canvas: Canvas) {
             val phase = phase ?: return
@@ -413,8 +420,30 @@ class BubbleService : Service() {
         private const val EDGE = 8
         private var running: BubbleService? = null
 
-        /** Draws the bubble again after a change in the app. */
-        fun refresh() { running?.draw() }
+        /** Draws the bubble again after a change in the app, here and in the hub. */
+        fun refresh() {
+            running?.draw()
+            Door.tell()
+        }
+
+        private var glass: Bitmap? = null
+
+        /** The bubble as the hub shows it, and in words. */
+        fun picture(context: Context): Pair<Bitmap, String> {
+            val unit = context.resources.displayMetrics.density
+            val side = ((SIZE + 2 * ROOM) * unit).toInt()
+            fun paint(view: View, on: Bitmap) = on.also {
+                val exact = View.MeasureSpec.makeMeasureSpec(side, View.MeasureSpec.EXACTLY)
+                view.measure(exact, exact)
+                view.layout(0, 0, side, side)
+                view.draw(Canvas(it))
+            }
+            // The glass never changes, so it is drawn once
+            val ball = glass?.takeIf { it.width == side } ?: paint(LensView(context, SIZE / 2 * unit), Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)).also { glass = it }
+            val marks = Marks(context)
+            val words = marks.read(context)
+            return paint(marks, ball.copy(Bitmap.Config.ARGB_8888, true)) to words
+        }
 
         /** Shows the bubble when it is turned on and allowed. */
         fun start(context: Context) {

@@ -21,7 +21,7 @@
 
   // ---- Drawing the page ----
   function layout() {
-    const top = document.querySelector('#app > header').getBoundingClientRect().bottom + 6, bottom = $('desk').getBoundingClientRect().top - 6;
+    const top = document.querySelector('#under').getBoundingClientRect().bottom + 6, bottom = $('desk').getBoundingClientRect().top - 6;
     where = Scene.layout(top, bottom);
     const d = $('duck').style, h = where.head; d.width = d.height = `${h.r * 2}px`; d.transform = `translate(${h.x - h.r}px,${h.y - h.r}px)`;
     const wide = where.unit * 2.5, f = $('front').style; f.width = `${wide}px`; f.transform = `translate(${where.front.x - wide / 2}px,${where.front.y}px) translateY(-50%)`;
@@ -63,10 +63,10 @@
   let counting = 0;
   /** What can be spent. The wardrobe takes from it, the ideas fill it. */
   const purse = () => Game.wallet(Game.revive(state.game), L.watts(state)).have;
-  function count() { const to = purse(), from = shown, t0 = performance.now(), me = ++counting; const step = (t) => { if (me !== counting) return; const k = Math.min(1, (t - t0) / 700); shown = from + (to - from) * (1 - (1 - k) ** 3); $('watts').textContent = Game.short(shown); if (k < 1) requestAnimationFrame(step); }; if (from === to || calm.matches) { shown = to; $('watts').textContent = Game.short(to); } else requestAnimationFrame(step); }
+  function count() { const to = purse(), from = shown, t0 = performance.now(), me = ++counting; const step = (t) => { if (me !== counting) return; const k = Math.min(1, (t - t0) / 700); shown = from + (to - from) * (1 - (1 - k) ** 3); $('points').textContent = Game.short(shown); if (k < 1) requestAnimationFrame(step); }; if (from === to || calm.matches) { shown = to; $('points').textContent = Game.short(to); } else requestAnimationFrame(step); }
   /** Eurekas fly from a place on the page into the score. */
   function gain(n, x, y, note = '') {
-    const e = make('div', n >= 1000 ? 'gain big' : 'gain', `+${number(n)}${note}`), to = $('watts').getBoundingClientRect(); document.body.append(e);
+    const e = make('div', n >= 1000 ? 'gain big' : 'gain', `+${number(n)}${note}`), to = $('coin').getBoundingClientRect(); document.body.append(e);
     const w = e.offsetWidth / 2, sx = Math.max(8, Math.min(innerWidth - w * 2 - 8, x - w)), at = (a, b, s) => `translate(${a}px,${b}px) scale(${s})`;
     const fly = e.animate([{ transform: at(sx, y, .3), opacity: 0 }, { transform: at(sx, y - 46, 1.15), opacity: 1, offset: .16 }, { transform: at(sx, y - 60, 1), opacity: 1, offset: .62 }, { transform: at(to.left, to.top, .5), opacity: 0 }], { duration: calm.matches ? 500 : 1350, easing: 'ease-in-out' });
     fly.onfinish = () => { e.remove(); count(); };
@@ -374,7 +374,7 @@
   window.DuckyDraft = {
     type, settings: openSettings,
     /** Something outside the page changed: the window or the link. The title bar of the small window has a gear of its own. */
-    dress() { document.body.classList.toggle('barred', onPc && !phone.big()); drawLink(); },
+    dress() { document.body.classList.toggle('barred', onPc && !phone.bare()); drawLink(); },
     /** How much of the page lies behind Android's navigation bar, in CSS pixels. */
     bar(px) { document.documentElement.style.setProperty('--bar', `${px}px`); layout(); paint(); },
     /** True when there was something to close. */

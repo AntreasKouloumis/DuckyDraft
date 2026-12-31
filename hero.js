@@ -87,8 +87,11 @@
   }
 
   const nice = (n) => Math.round(n).toLocaleString('en-US');
+  /** The currency as an object, for the top bar. */
+  function currency(D) { const { M } = D; D.turn([0, 0, 0], [[0, 1], [.36, .92], [.62, .6], [.64, .3], [.46, -.08], [.3, -.34], [.28, -.44]], M.lit('#ffd21f', .62)); D.turn([0, 0, 0], [[.3, -.42], [.34, -.48], [.3, -.55], [.34, -.62], [.3, -.69], [.33, -.76], [.2, -.9], [0, -1]], M.metal('#b9c6cc'), D.grow(1), true); }
   root.Hero = {
-    name: 'The Duck', color: '#ffd21f', ink: '#2b1c00', night: '#052a30', low: '#1b6a72', coin: 'eurekas', goal: 'one new idea.', view: { at: [0, .16], zoom: .92 }, small: { zoom: 1.08, at: [0, .18] },
+    money: currency,
+    name: 'The Duck', color: '#ffd21f', ink: '#2b1c00', night: '#052a30', low: '#1b6a72', coin: 'eurekas', goal: 'one new idea.', view: { at: [0, .16], zoom: .92 }, small: { zoom: 1.75, at: [0, .7] },
     slots: [{ id: 'hat', name: 'Hats', view: { at: [0, .95], zoom: 1.35 } }, { id: 'goggles', name: 'Goggles', view: { at: [0, .82], zoom: 1.9 } }, { id: 'beak', name: 'Beaks', view: { at: [-.12, .62], zoom: 2.3 } }, { id: 'foam', name: 'Bath foam', view: { at: [0, .22], zoom: 1.02, tilt: 24 } }],
     items, badges, hat, goggles, foam, earned: (s) => L.watts(s), daily: (s) => L.daily(s), figure, freeze: { name: 'Power Nap', a: 'a', price: 4000, how: 'The machines run on your dreams.' },
     heat: { name: 'Power Grid', colors: ['#5a4a0c', '#947a10', '#d3ab14', '#ffe04a'], miss: '#041e22' },

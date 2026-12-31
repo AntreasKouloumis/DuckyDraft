@@ -62,7 +62,9 @@ open class MainActivity : Activity() {
         keepClearOfBars(frame)
         setContentView(frame)
         screens += this
-        if (floating) window.setDimAmount(0.6f) else if (state == null) { firstQuestions(); opened(intent) }
+        if (floating) window.setDimAmount(0.6f)
+        if (state == null) firstQuestions()
+        if (state == null && !floating) opened(intent)
     }
 
     override fun onStart() {
@@ -238,26 +240,31 @@ open class MainActivity : Activity() {
         run("DuckyDraft.dress()")
         // The running bubble's notification appears only when it is posted again
         if (noticesAllowed()) BubbleService.start(this)
-        if (!Store.has(this, "asked")) offerBubble()
+        if (!Store.has(this, asked())) offerBubble()
         else if (!noticesAllowed()) Toast.makeText(this, R.string.nags_blocked, Toast.LENGTH_LONG).show()
     }
 
-    /** Once, on the first start: the duck's questions, then the bubble. */
+    /** Answered on this phone. The time of the install is part of the name, because a backup brings back the answer from before a reinstall. */
+    private fun asked() = "asked" + packageManager.getPackageInfo(packageName, 0).firstInstallTime
+
+    /** Once after every install, on the first screen, also when the hub opened it: the notifications, then the bubble. */
     private fun firstQuestions() {
-        if (Store.has(this, "asked")) return
+        if (Store.has(this, asked())) return
+        // An update of an app that has its bubble already
+        if (Store.has(this, "bubble") && (Settings.canDrawOverlays(this) || Door.covered(this))) return Store.set(this, asked(), true)
         if (noticesAllowed()) offerBubble() else askNotices()
     }
 
     private fun offerBubble() {
-        Store.set(this, "asked", true)
-        AlertDialog.Builder(this).setMessage(R.string.bubble_offer)
-            .setPositiveButton(R.string.turn_on) { _, _ -> turnBubble(true) }
-            .setNegativeButton(R.string.not_now, null).show()
+        AlertDialog.Builder(this).setMessage(R.string.bubble_offer).setCancelable(false)
+            .setPositiveButton(R.string.turn_on) { _, _ -> Store.set(this, asked(), true); turnBubble(true) }
+            .setNegativeButton(R.string.not_now) { _, _ -> Store.set(this, asked(), true); turnBubble(false) }.show()
     }
 
     private fun turnBubble(on: Boolean) {
         Store.set(this, "bubble", on)
         if (!on) stopService(Intent(this, BubbleService::class.java))
+        else if (Door.covered(this)) { BubbleService.start(this); Toast.makeText(this, R.string.in_hub, Toast.LENGTH_LONG).show() }
         else if (Settings.canDrawOverlays(this)) BubbleService.start(this)
         else {
             askedOverlay = true

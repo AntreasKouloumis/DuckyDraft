@@ -153,7 +153,7 @@ class Shell : ApplicationContext
         panel = new Panel(this);
         tray = new NotifyIcon { Icon = AppIcon(), Text = "DuckyDraft", Visible = true, ContextMenuStrip = Menu() };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Toggle(); };
-        if (Settings.Tab) panel.Show();
+        if (Settings.Tab && !Hub.Here) panel.Show();
         if (!quiet) Open();
         panel.Start();
     }
@@ -178,9 +178,10 @@ class Shell : ApplicationContext
         return menu;
     }
 
-    public void Open() => panel.Unfold();
+    /// <summary>Inside the hub when it runs, otherwise in its own window.</summary>
+    public void Open() { if (!Hub.Ask(panel)) panel.Unfold(); }
 
-    public void Toggle() { if (panel.Unfolded) panel.Fold(); else panel.Unfold(); }
+    public void Toggle() { if (panel.Unfolded) panel.Fold(); else Open(); }
 
     public void SetTab(bool on)
     {

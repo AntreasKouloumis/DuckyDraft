@@ -13,17 +13,15 @@ textarea, input { -webkit-user-select: text; user-select: text; }
 /* The scene is drawn by gl.js and scene.js. This page lays the words over it. */
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; }
 #app { position: relative; height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom), calc(var(--bar, 0px) + 4px)) max(10px, env(safe-area-inset-left)); }
-#heroSpot { --hero: 50px; margin: -3px 2px -3px 0; } @media (max-width: 385px) { #warm { display: none; } #app > header #heat { width: 40px; } }
 /* The cold grey bath of the Consumer ward */
 #scene { transition: filter 1.2s; } .ward #scene { filter: grayscale(.86) brightness(.72) contrast(1.05); } .ward #front { color: #20282b; }
 /* A Stroke of Genius lights the whole grid */
 #grid { position: fixed; z-index: 5; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#app > header { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 4px; padding-left: 6px; text-shadow: 0 1px 4px #03262b; }
-#power { display: flex; align-items: baseline; gap: 6px; font-weight: 700; } #watts { font-size: 34px; line-height: 44px; color: var(--duck); font-variant-numeric: tabular-nums; } #power span { font-size: 16px; }
-#heat { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: end; gap: 2px 7px; width: 108px; margin-right: 6px; font-size: 16px; line-height: 18px; } #heat b { font-size: 18px; }
+#under { position: relative; z-index: 3; min-height: 44px; padding-left: 8px; display: flex; align-items: center; justify-content: space-between; text-shadow: 0 1px 4px #03262b; }
+#heat { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: space-between; gap: 2px 7px; width: 108px; font-size: 16px; line-height: 18px; } #heat b { font-size: 18px; }
 #heat > i { grid-column: 1 / -1; height: 5px; border-radius: 3px; overflow: hidden; background: rgb(2 28 32 / .75); } #cool { display: block; height: 100%; border-radius: 3px; background: var(--flame); transform-origin: 0 50%; transform: scaleX(0); }
-#book, #gear { position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-content: center; border: 0; border-radius: 10px; background: none; } #book:hover, #gear:hover { background: rgb(255 255 255 / .12); }
-#book svg, #gear svg { width: 27px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+#book { position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-content: center; border: 0; border-radius: 10px; background: none; } #book:hover { background: rgb(255 255 255 / .12); }
+#book svg { width: 27px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 #count { position: absolute; right: 1px; top: 3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--duck); color: #2b1c00; font-size: 13px; line-height: 18px; text-shadow: none; } #count:empty { display: none; }
 
 #duck { position: fixed; z-index: 1; left: 0; top: 0; border: 0; border-radius: 50%; background: none; }
@@ -92,9 +90,16 @@ dialog { margin: auto; padding: 0; border: 0; overflow: hidden; } dialog[open] {
 .card input[type=checkbox] { appearance: none; flex: none; position: relative; width: 40px; height: 20px; border: 1px solid var(--line); border-radius: 10px; background: #212b30; cursor: pointer; } .card input[type=checkbox]::after { content: ""; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--ash); transition: translate .12s; } .card input[type=checkbox]:checked { border-color: var(--signal); background: var(--signal); } .card input[type=checkbox]:checked::after { translate: 20px; background: #231700; }
 
 #pair > .body { display: block; padding: 0 24px 24px; } #pairHelp { margin-bottom: 14px; color: var(--ash); } #code { display: block; width: 100%; border-radius: 6px; image-rendering: pixelated; }
-
-/* In the Windows app each one is a window of its own, and the gear sits in the title bar. */
-body.barred #gear { display: none; }
+/* The top bar, the same in all eight apps: the currency on the left, the menu and the character on the right. Everything else sits below it. */
+:root { --barY: max(15px, calc(env(safe-area-inset-top) + 7px)); } #app { padding-top: calc(var(--barY) + 54px); }
+#app > #topBar { position: absolute; grid-area: auto; z-index: 4; inset: var(--barY) 14px auto; height: 44px; min-height: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; box-shadow: none; }
+#coin { flex: none; width: 40px; height: 40px; } #coin canvas { display: block; width: 100%; height: 100%; } #heroSpot { flex: none; }
+#app > #topBar > #points { flex: 1; min-width: 0; font: 700 32px/44px Bahnschrift, "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif; font-stretch: 75%; font-variant-numeric: tabular-nums; white-space: nowrap; transform-origin: 0 50%; color: var(--play); }
+#topBar .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#gear { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-content: center; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; } #gear:hover { background: rgb(255 255 255 / .12); }
+#gear svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* The title bar of the Windows window has a gear of its own. */
+body.barred { --barY: 8px; } body.barred #gear { display: none; }
 body.window { background: #0f1417; } body.window :is(#settings, #pair) { position: static; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; } body.window :is(#settings, #pair) > .body { flex-grow: 1; }
 body.window :is(#settings, #pair) > header { -webkit-app-region: drag; } body.window :is(#settings, #pair) > header button { -webkit-app-region: no-drag; }
 
@@ -102,7 +107,7 @@ body.window :is(#settings, #pair) > header { -webkit-app-region: drag; } body.wi
   body:not(.window) #settings { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; padding-block: env(safe-area-inset-top) max(var(--bar, 0px), env(safe-area-inset-bottom)); font-size: 15px; } body:not(.window) #settings h2 { font-size: 15px; } body:not(.window) #settings > header { padding-left: 16px; } body:not(.window) #settings > .body { flex: 1; padding-inline: 16px; grid-template: auto 1fr / minmax(0, 1fr); gap: 14px; } body:not(.window) #settings footer { padding: 14px 16px 16px; }
   body:not(.window) #settings nav { flex-direction: row; } body:not(.window) #settings nav button { flex: 1; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 2px 8px; } body:not(.window) #settings nav [aria-selected=true]::before { left: calc(50% - 8px); top: auto; bottom: 0; width: 16px; height: 3px; } body:not(.window) #settings :is(button, select, input:not([type=checkbox])) { min-height: 40px; } body:not(.window) #backup { font-size: 16px; }
 }
-@media (min-width: 760px) { #app { padding: 14px 20px 20px; } #heat { width: 150px; margin-right: 14px; } }
+@media (min-width: 760px) { #app { padding-inline: 20px; padding-bottom: 20px; } #heat { width: 150px; } }
 /* With the keyboard open there is only room for the bubbles and the line */
 @media (max-height: 460px) { #front { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
