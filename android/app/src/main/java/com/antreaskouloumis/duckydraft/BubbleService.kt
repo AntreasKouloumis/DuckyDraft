@@ -42,6 +42,7 @@ import kotlin.math.hypot
 /**
  * The bubble over other apps: the duck in a glass ball. While the bath is warm it shows what the next note pays, and a ring
  * that runs out with the heat. A tap opens the sheet to jot, a drag or a throw moves it, and dropping it on the cross turns it off.
+ * It holds no connection to the PC: that opens with the panel, and closes soon after it.
  */
 class BubbleService : Service() {
     private val windows by lazy { getSystemService(WindowManager::class.java) }
@@ -62,7 +63,7 @@ class BubbleService : Service() {
 
     // The heat may have run out while the phone slept, and the connection to the PC may have died
     private val woke = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { Link.hurry(); draw() }
+        override fun onReceive(context: Context, intent: Intent) { draw() }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -81,14 +82,12 @@ class BubbleService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        Link.hold(this, this)
         show()
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = null
-        Link.release(this)
         main.removeCallbacks(again)
         glide.stop()
         unregisterReceiver(woke)

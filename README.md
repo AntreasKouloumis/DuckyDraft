@@ -55,7 +55,7 @@ To build it, install [Android Studio](https://developer.android.com/studio) and 
 
 ## Windows app
 
-- A small tab in a corner of the screen opens the bath. Drag it, or choose its place in the settings.
+- A small tab in a corner of the screen opens the bath. Drag it anywhere, or right-click it to pick a corner.
 - While the bath is warm the tab shows what the next note pays, with a line that gets shorter with the heat.
 - **Big window** and **Start with Windows** are in the settings. The icon beside the clock can quit the app.
 
@@ -67,7 +67,7 @@ Choose **Pair a phone** in the settings on the PC, under **Phone app**. Then cho
 
 - Both show the same bath: notes, inventions, patents, eurekas and the heat. A change on one is on the other in about a second.
 - **8 in 8** burns on both. Eight ideas count together, whoever writes them.
-- The bubble keeps the phone up to date while the app is closed. Without the bubble, it catches up when you open it.
+- To save battery, the phone connects only while the app is open. It catches up with the PC when you open it.
 - Both keep working without internet. When both are online again, the newer change of each note wins, and no note is lost.
 - Only text travels, encrypted with keys made from the code. The relay between them cannot read it and stores nothing.
 - The relay is a small Cloudflare Worker of your own. Enter its address under **Relay**. If [LaunchWick](https://github.com/AntreasKouloumis/LaunchWick) already set one up on this PC, the app finds it.

@@ -151,7 +151,7 @@ class Shell : ApplicationContext
     public Shell(bool quiet)
     {
         panel = new Panel(this);
-        tray = new NotifyIcon { Icon = AppIcon(), Text = "DuckyDraft", Visible = true, ContextMenuStrip = Menu() };
+        tray = new NotifyIcon { Icon = AppIcon(), Text = "DuckyDraft", Visible = true, ContextMenuStrip = new TabMenu(this, panel) };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Toggle(); };
         if (Settings.Tab && !Hub.Here) panel.Show();
         if (!quiet) Open();
@@ -159,24 +159,6 @@ class Shell : ApplicationContext
     }
 
     public static Icon AppIcon() => new(typeof(Shell).Assembly.GetManifestResourceStream("app.ico")!);
-
-    public ContextMenuStrip Menu()
-    {
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Open DuckyDraft", null, (_, _) => Open());
-        var show = menu.Items.Add("Tab", null, (_, _) => SetTab(!Settings.Tab));
-        var place = new ToolStripMenuItem("Position");
-        foreach (var (key, name) in Settings.Corners) place.DropDownItems.Add(name, null, (_, _) => panel.MoveTo(key, Settings.PadX, Settings.PadY)).Tag = key;
-        menu.Items.Add(place);
-        menu.Items.Add("Settings", null, (_, _) => panel.ShowSettings());
-        menu.Items.Add("Quit", null, (_, _) => Quit());
-        menu.Opening += (_, _) =>
-        {
-            ((ToolStripMenuItem)show).Checked = Settings.Tab;
-            foreach (ToolStripMenuItem item in place.DropDownItems) item.Checked = (string?)item.Tag == Settings.Corner;
-        };
-        return menu;
-    }
 
     /// <summary>Inside the hub when it runs, otherwise in its own window.</summary>
     public void Open() { if (!Hub.Ask(panel)) panel.Unfold(); }

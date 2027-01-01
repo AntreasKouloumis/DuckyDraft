@@ -75,6 +75,7 @@ open class MainActivity : Activity() {
         Nags.clear(this)
         Nags.schedule(this)
         BubbleService.refresh()
+        web.resumeTimers()
         web.onResume()
     }
 
@@ -298,6 +299,9 @@ open class MainActivity : Activity() {
 
         /** The link changed, so the settings' words do too. */
         fun redrawAll() = screens.forEach { it.run("DuckyDraft.dress()") }
+
+        /** Nobody looks, so the clocks of all pages stop until a screen or the link needs them. */
+        fun restAll() { if (Store.screens == 0) screens.firstOrNull()?.web?.pauseTimers() }
     }
 }
 
