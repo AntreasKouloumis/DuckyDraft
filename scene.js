@@ -2,7 +2,7 @@
 (function (root) {
   const { mul, move, grow, rotX, rotY, rotZ, all, lin } = GL3, { sin, cos, random, PI, exp, min, max, hypot } = Math;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const C = Object.fromEntries(Object.entries({ duck: '#ffb300', beak: '#ff7a14', white: '#f3f5f1', hair: '#f4f7f8', brass: '#f0913a', black: '#0b0f12', strap: '#6b3a1e', water: '#4fb0b3', foam: '#ffffff', cord: '#12181b', wire: '#ffcf70', glass: '#bfe9ee' }).map(([k, v]) => [k, lin(v)]));
+  const C = Object.fromEntries(Object.entries({ duck: '#ffb300', beak: '#ff7a14', white: '#f3f5f1', blush: '#ff8a2a', plug: '#8d98a4', brass: '#f0913a', black: '#0b0f12', strap: '#6b3a1e', water: '#4fb0b3', foam: '#ffffff', cord: '#12181b', wire: '#ffcf70', glass: '#bfe9ee' }).map(([k, v]) => [k, lin(v)]));
   // ---- The wardrobe ----
   // Things from hero.js are drawn by the maker of doll.js, with its shapes and materials turned into those of this scene
   let worn = null, ward = false; const known = new Map(), BLACK = [0, 0, 0];
@@ -10,7 +10,7 @@
   /** Splits what [fn] draws into solid things and glass, placed by [M]. */
   function dress(M, fn, solid, clear) {
     const list = [], D = Doll.maker(list, time, calm.matches, keep); D.group(M, () => fn(D));
-    for (const x of list) if (x.kind === 2) clear.push({ mesh: x.mesh, M: x.M, base: x.base, mat: x.mat, kind: 3, alpha: x.a }); else solid.push({ mesh: x.mesh, M: x.M, base: x.kind === 3 ? BLACK : x.base, own: x.glow || (x.mat[1] > .5 ? x.base.map((v) => v * .16) : BLACK), mat: x.kind === 3 ? [.6, 0, 0, 0] : x.mat[1] > .5 ? [x.mat[0], .3, 1.2, x.mat[3]] : x.mat });
+    for (const x of list) { if (x.kind === 10 && !x.mat[1]) x.mat = [.8 - .62 * x.mat[0], 0, .3 + 1.1 * x.mat[0], .5]; if (x.kind === 2) clear.push({ mesh: x.mesh, M: x.M, base: x.base, mat: x.mat, kind: 3, alpha: x.a }); else solid.push({ mesh: x.mesh, M: x.M, base: x.kind === 3 ? BLACK : x.base, own: x.glow || (x.mat[1] > .5 ? x.base.map((v) => v * .16) : BLACK), mat: x.kind === 3 ? [.6, 0, 0, 0] : x.mat[1] > .5 ? [x.mat[0], .3, 1.2, x.mat[3]] : x.mat }); }
   }
   const EYE = [0, 3.5, 9.4], PITCH = .262;
   let gl, W = 0, H = 0, unit = 90, VP, shiftX = 0, shiftY = 0, time = 0, before = 0, slow = 0, frames = 0, busyUntil = 0;
@@ -67,16 +67,17 @@
     const bob = sin(time * 1.5) * .028 * still, tremble = A.charge * .05 * (random() - .5) * still, flat = S.flat.v;
     const D = all(move(tremble, 1.02 + bob + S.hop.v, -.06), rotY(S.turn.v + tremble), rotZ(S.lean.v + sin(time * 1.1) * .022 * still), rotX(-.03 + sin(time * 1.5 + 1) * .015 * still), grow(.94 * (1 + flat * .5), .94 * (1 - flat), .94 * (1 + flat * .5)));
     const rubber = [.24, 0, 1, .5], brass = [.2, 1, 1, .1], up = 1 - S.goggles.v, brow = all(D, move(0, 1.16, .5), rotX(-.74 * up + .02));
-    const eye = (x) => all(D, move(x, 1.27, 1.045), rotY(x * .9), rotX(-.1), grow(.118, .15, .085));
-    const spot = (x) => all(D, move(x + .02, 1.33, 1.135), grow(.034, .04, .02));
+    const spy = ward ? 1 : Hero.watch(time, calm.matches), RED = [1, .012, .025], lensAt = all(D, move(.290, 1.262, 1.166), rotY(.25), grow(.060, .066, .022)), eye = (x) => all(D, move(x, 1.27, 1.085), rotY(x * .9), rotX(-.1), grow(.150, .195, .095));
+    const spot = (x) => all(D, move(x - .045, 1.345, 1.182), grow(.048, .058, .022));
     const quack = S.beak.v, swing = sin(time * .9) * .035 * still + A.shake * .012 * sin(time * 30), H0 = all(move(0, 12, 0), rotZ(swing * .5), move(0, -8.42, 0));
     const at = (m) => [m[12], m[13], m[14]], bulbAt = at(H0), glow = min(1.6, A.bulb + A.flash * .8);
-    const feet = [[-1.12, .62], [1.12, .62], [-1.12, -.55], [1.12, -.55]];
+    const feet = [[-.95, .47], [.95, .47], [-.95, -.47], [.95, -.47]];
     const bodies = [
       { mesh: 'tub', M: grow(1), base: C.white, mat: [.12, 0, 1.15, .12] }, ...feet.map(([x, z]) => ({ mesh: 'foot', M: all(move(x, -.42, z), rotY(x > 0 ? .5 : -.5), grow(1.05)), base: C.brass, mat: brass })),
       { mesh: 'burner', M: move(0, -.40, .1), base: C.brass, mat: brass }, { mesh: 'pipes', M: grow(1), base: C.brass, mat: [.3, 1, .9, .1] },
-      { mesh: 'duck', M: D, base: C.duck, mat: rubber }, { mesh: 'beak', M: all(D, move(0, 1.0, 1.0), rotX(-quack * .35), grow(1 + quack * .1, 1 + quack * .75, 1 + quack * .08), move(0, -1.0, -1.0)), base: C.beak, mat: rubber }, { mesh: 'hair', M: D, base: C.hair, mat: [.8, 0, .25, .6] },
-      { mesh: 'eye', M: eye(-.27), base: C.black, mat: [.06, 0, 1.3, 0] }, { mesh: 'eye', M: eye(.27), base: C.black, mat: [.06, 0, 1.3, 0] }, ...[-.29, .25].map((x) => ({ mesh: 'eye', M: spot(x), base: [1, 1, 1], own: [.7, .7, .7], mat: [.5, 0, 0, 1] })),
+      { mesh: 'duck', M: D, base: C.duck, mat: rubber }, { mesh: 'beak', M: all(D, move(0, 1.0, 1.0), rotX(-quack * .35), grow(1 + quack * .1, 1 + quack * .75, 1 + quack * .08), move(0, -1.0, -1.0)), base: C.beak, mat: rubber }, { mesh: 'plug', M: D, base: C.plug, mat: [.3, 1, .9, .1] }, { mesh: 'cable', M: move(0, 0, 0), base: C.cord, mat: [.6, 0, .4, .2] },
+      ...[-.515, .515].map((x) => ({ mesh: 'eye', M: all(D, move(x, 1.03, 1.0), rotY(x * 1.2), grow(.095, .055, .035)), base: C.blush, mat: [.7, 0, .3, .5] })), ...[0, 1, 2, 3].map((i) => { const k = (time * .22 * still + i / 4) % 1; return { mesh: 'eye', M: all(move(...GL3.along(k)), grow(.085)), base: BLACK, own: RED.map((v) => v * (.3 + spy * 1.4) * sin(k * PI)), mat: [.5, 0, 0, 1] }; }),
+      { mesh: 'eye', M: eye(-.285), base: C.black, mat: [.06, 0, 1.3, 0] }, { mesh: 'eye', M: eye(.285), base: C.black, mat: [.06, 0, 1.3, 0] }, { mesh: 'eye', M: lensAt, base: BLACK, own: RED.map((v) => v * (.25 + spy * 2.6)), mat: [.3, 0, 1, 0] }, ...[-.285, .285].map((x) => ({ mesh: 'eye', M: spot(x), base: [1, 1, 1], own: [.7, .7, .7], mat: [.5, 0, 0, 1] })),
       { mesh: 'strap', M: all(brow, move(0, .12, 0)), base: C.strap, mat: [.7, 0, .4, .2] }, { mesh: 'goggles', M: all(brow, move(0, .12, .66), rotX(-.06)), base: C.brass, mat: brass },
       { mesh: 'foam', M: all(move(0, 1.10 + bob * .4, 0), grow(.985, .9, .985)), base: C.foam, mat: [.7, 0, .3, .5] }, { mesh: 'cap', M: H0, base: C.brass, mat: brass }, { mesh: 'cord', M: H0, base: C.cord, mat: [.7, 0, .3, .1] }, { mesh: 'wire', M: H0, base: C.wire, own: [3 * glow, 1.7 * glow, .5 * glow], mat: [.5, 0, 0, 0] },
     ];

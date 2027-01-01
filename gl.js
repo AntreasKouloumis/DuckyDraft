@@ -180,6 +180,8 @@ void main() {
   }
   const shapes = new Map();
   // Anything else that wants the same shapes asks here, so each is modelled once
+  /** A point on the cable behind the duck, [k] runs from its back to the end. */
+  const along = (k) => { const p = Clay.CABLE, x = k * (p.length - 10), i = Math.min(p.length - 2, Math.floor(x)); return p[i].map((v, q) => v + (p[i + 1][q] - v) * (x - i)); };
   const shape = (name) => { if (!shapes.has(name)) shapes.set(name, Clay.SHAPES[name]()); return shapes.get(name); };
-  root.GL3 = { mul, move, grow, rotX, rotY, rotZ, all, lin, open, shape };
+  root.GL3 = { along, mul, move, grow, rotX, rotY, rotZ, all, lin, open, shape };
 })(globalThis);

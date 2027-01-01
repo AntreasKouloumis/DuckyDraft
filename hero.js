@@ -1,4 +1,4 @@
-// The duck in its bathtub, and everything it can wear. No page here, so Node can test it.
+// The rubber duck in its bathtub, with a camera in one eye and a cable in its back, and everything it can wear. No page here, so Node can test it.
 // The things are drawn twice: here in the wardrobe, and by scene.js in the big bath. Both use the same places, where the duck's head is a ball around (0, 1.16, .5).
 (function (root) {
   const L = root.Logic;
@@ -68,18 +68,24 @@
   /** Foam in several colours lies around the edge in heaps. Even gold foam is dull, because metal would mirror the green tiles. */
   function foam(D, it) { for (let i = 0; i < 44; i++) { const w = i * 2.399, r = .16 + .1 * ((i * 7) % 5) / 4, top = i % 3 === 0; D.ball([Math.cos(w) * (top ? 1.38 : 1.5), top ? .17 : .05, Math.sin(w) * (top ? .72 : .8)], [r, r * .85, r], it.glow ? paint(D, it, it.c[Math.floor(((w / 6.283) % 1) * it.c.length)]) : D.M.cloth(it.c[Math.floor(((w / 6.283) % 1) * it.c.length)])); } }
 
-  // The clay of the big bath, turned into the points Doll reads. Made once.
-  const clay = (name) => () => { const s = root.GL3.shape(name), n = s.v.length / 7, v = new Float32Array(n * 8); for (let i = 0; i < n; i++) v.set(s.v.subarray(i * 7, i * 7 + 6), i * 8); return { v, i: s.i }; };
+  // The clay of the big bath, turned into the points Doll reads. Made once. Its light becomes the depth of a fold.
+  const clay = (name) => () => { const s = root.GL3.shape(name), n = s.v.length / 7, v = new Float32Array(n * 8); for (let i = 0; i < n; i++) { v.set(s.v.subarray(i * 7, i * 7 + 6), i * 8); v[i * 8 + 6] = (1 - s.v[i * 7 + 6]) * .9; } return { v, i: s.i }; };
+  /** How bright the camera behind one of its eyes glows. It wakes up for a moment and then the duck is only a duck again. */
+  const watch = (t, calm) => { const k = calm ? .5 : t % 7 / 1.6; return calm ? .8 : k < 1 ? Math.sin(k * Math.PI) ** .5 : .12; };
   function figure(D, look, { win = 0, sad = 0, state, still, solo }) {
-    const { M, all, move, rotX, rotY, rotZ, grow } = D, ward = !still && state?.items && L.farm(state, (root.Hero.now || Date.now)()).ward, sway = Math.sin(D.t * 1.5), put = (name, m, N = grow(1)) => D.shape('clay ' + name, clay(name), m, N);
+    const { M, all, move, rotX, rotY, rotZ, grow } = D, ward = !still && state?.items && L.farm(state, (root.Hero.now || Date.now)()).ward, sway = Math.sin(D.t * 1.5), put = (name, m, N = grow(1)) => D.shape('clay ' + name, clay(name), m, N), rubber = M.paint(ward ? '#b3aa84' : '#ffb800', ward ? '#8f8768' : '#ff7a14', 1), spy = ward ? 1 : watch(D.t, D.calm), ink = M.shiny('#0b0f14');
     D.group(all(move(0, -.62, 0), grow(.66)), () => {
-      put('tub', M.shiny(ward ? '#9aa3a6' : '#f3f5f1')); D.pair((s) => { put('foot', ward ? M.metal('#8a9296') : M.gold('#f0913a'), all(move(s * 1.12, -.42, .62), rotY(s * 29), grow(1.05))); });
+      put('tub', M.shiny(ward ? '#9aa3a6' : '#e9eef0')); D.pair((s) => { put('foot', ward ? M.metal('#8a9296') : M.gold('#f0913a'), all(move(s * .95, -.42, .47), rotY(s * 29), grow(1.05))); });
       D.ball([0, 1.0, 0], [1.58, .03, .92], ward ? M.shiny('#6f7d82') : M.shiny('#4fb0b3'));
-      if (look.foam.id !== 'white') D.group(move(0, 1.1 + sway * .01, 0), () => foam(D, look.foam)); else if (!ward) put('foam', M.cloth('#ffffff'), all(move(0, 1.1 + sway * .01, 0), grow(.985, .9, .985)));
-      D.group(all(move(0, 1.02 + sway * .028 + win * Math.abs(Math.sin(D.t * 8)) * .22 - sad * .08, -.06), rotY(-14), rotZ(sway * 1.2 + win * Math.sin(D.t * 9) * 6), rotX(-2 + sad * 9), grow(.94)), () => {
-        put('duck', M.shiny(ward ? '#b3aa84' : '#ffb300')); put('hair', M.cloth('#f4f7f8')); const talk = win > .1 ? Math.abs(Math.sin(D.t * 12)) : 0;
+      if (look.foam.id !== 'white') D.group(move(0, 1.1 + sway * .01, 0), () => foam(D, look.foam)); else if (!ward) put('foam', M.cloth('#f4fbfc'), all(move(0, 1.1 + sway * .01, 0), grow(.985, .9, .985)));
+      // The cable that leads from its back over the rim and into the dark
+      put('cable', M.matt('#14181e')); for (let i = 0; i < 4; i++) { const k = D.calm ? i / 4 : (D.t * .22 + i / 4) % 1; D.ball(root.GL3.along(k), [.085, .085, .085], M.light('#ff2a3a', (.4 + spy * 1.6) * Math.sin(k * Math.PI))); }
+      D.group(all(move(0, 1.02 + sway * .028 + win * Math.abs(Math.sin(D.t * 8)) * .22 - sad * .08, -.06), rotY(-14), rotZ(sway * 1.2 + win * Math.sin(D.t * 9) * 6), rotX(-2 + sad * 9), grow(1.04)), () => {
+        put('duck', rubber); put('plug', M.metal('#8d98a4')); const talk = win > .1 ? Math.abs(Math.sin(D.t * 12)) : 0;
         put('beak', paint(D, look.beak, ward ? '#a08a78' : look.beak.c), all(move(0, 1, 1), rotX(-talk * 16), grow(1, 1 + talk * .6, 1), move(0, -1, -1)));
-        D.pair((s) => { D.ball([s * .27, 1.27, 1.045], [.118, sad > .4 || ward ? .06 : .15, .085], M.shiny('#0b0f12')); D.ball([s * .27 + .02, 1.33, 1.135], [.034, .04, .02], M.light('#ffffff', ward ? .3 : 1.4)); if (sad > .4 || ward) D.rod([[s * .14, 1.44, 1.04], [s * .4, 1.36, .98]], .025, M.matt('#7a5a10')); });
+        // Two friendly eyes. One of them is a camera
+        D.pair((s) => { D.ball([s * .285, 1.27, 1.085], [.150, sad > .4 || ward ? .085 : .195, .095], ink, rotY(s * 14)); D.ball([s * .285 - .045, 1.345, 1.182], [.048, .058, .022], M.light('#ffffff', ward ? .3 : 1.5)); D.ball([s * .285 + .05, 1.20, 1.178], [.022, .026, .014], M.light('#ffffff', ward ? .2 : .9)); D.ball([s * .515, 1.03, 1.0], [.095, .055, .035], M.paint(ward ? '#9a8a78' : '#ff8a2a', null, .2), rotY(s * 34)); if (sad > .4 || ward) D.rod([[s * .14, 1.49, 1.10], [s * .44, 1.40, 1.03]], .025, M.matt('#7a5a10')); });
+        const squint = sad > .4 || ward ? .5 : 1; D.ball([.290, 1.262, 1.166], [.060 * (.4 + squint * .6), .066 * squint, .022], M.light('#ff1a2a', .25 + spy * 2.1), rotY(14)); D.ring([.290, 1.262, 1.170], .088, .010, M.light('#ff3a46', .1 + spy * 1.2), all(rotY(14), rotX(90)));
         hat(D, look.hat);
         D.group(all(move(0, 1.16, .5), rotX(-41)), () => { put('strap', M.matt('#6b3a1e'), move(0, .12, 0)); if (look.goggles.id === 'workshop') { put('goggles', M.gold('#f0913a'), all(move(0, .12, .66), rotX(-3))); D.pair((s) => D.ball([s * .31, .12, .68], [.23, .23, .06], M.glass('#bfe9ee', .2))); } else goggles(D, look.goggles); });
       });
@@ -87,13 +93,20 @@
   }
 
   const nice = (n) => Math.round(n).toLocaleString('en-US');
-  /** The currency as an object, for the top bar. */
-  function currency(D) { const { M } = D; D.turn([0, 0, 0], [[0, 1], [.36, .92], [.62, .6], [.64, .3], [.46, -.08], [.3, -.34], [.28, -.44]], M.lit('#ffd21f', .62)); D.turn([0, 0, 0], [[.3, -.42], [.34, -.48], [.3, -.55], [.34, -.62], [.3, -.69], [.33, -.76], [.2, -.9], [0, -1]], M.metal('#b9c6cc'), D.grow(1), true); }
+  /** The currency for the top bar: a golden bulb that is lit. */
+  function currency(D) {
+    const { M, rotY } = D;
+    D.turn([0, 0, 0], [[0, 1], [.38, .92], [.66, .6], [.68, .28], [.5, -.1], [.33, -.34], [.3, -.44, .5]], M.mint(.06, { sky: .05, lit: [.30, .25, .08] }));
+    // The wire inside shows as a raised line, in front and behind
+    for (const a of [0, 180]) D.group(rotY(a), () => D.rod([[-.12, -.3, .36], [-.2, .02, .58], [-.3, .3, .61], [-.17, .42, .66], [-.1, .2, .69], [0, .1, .70], [.1, .2, .69], [.17, .42, .66], [.3, .3, .61], [.2, .02, .58], [.12, -.3, .36]], .06, M.mint(-.30, { sky: .1 })));
+    D.ring([0, -.42, 0], .34, .07, M.mint(.1)); for (const y of [-.57, -.71, -.85]) D.ring([0, y, 0], .26, .075, M.mint(-.06));
+    D.turn([0, 0, 0], [[.27, -.42, .8], [.25, -.9, .6], [.14, -1], [0, -1.03]], M.mint(-.22), undefined, true);
+  }
   root.Hero = {
-    money: currency,
-    name: 'The Duck', color: '#ffd21f', ink: '#2b1c00', night: '#052a30', low: '#1b6a72', coin: 'eurekas', goal: 'one new idea.', view: { at: [0, .16], zoom: .92 }, small: { zoom: 1.75, at: [0, .7] },
-    slots: [{ id: 'hat', name: 'Hats', view: { at: [0, .95], zoom: 1.35 } }, { id: 'goggles', name: 'Goggles', view: { at: [0, .82], zoom: 1.9 } }, { id: 'beak', name: 'Beaks', view: { at: [-.12, .62], zoom: 2.3 } }, { id: 'foam', name: 'Bath foam', view: { at: [0, .22], zoom: 1.02, tilt: 24 } }],
-    items, badges, hat, goggles, foam, earned: (s) => L.watts(s), daily: (s) => L.daily(s), figure, freeze: { name: 'Power Nap', a: 'a', price: 4000, how: 'The machines run on your dreams.' },
+    money: currency, shine: 1.7,
+    name: 'The Rubber Duck', color: '#ffd21f', ink: '#2b1c00', night: '#052a30', low: '#1b6a72', coin: 'eurekas', goal: 'one new idea.', view: { at: [0, .16], zoom: .92 }, small: { zoom: 1.75, at: [0, .7] },
+    slots: [{ id: 'hat', name: 'Hats', view: { at: [0, 1.0], zoom: 1.3 } }, { id: 'goggles', name: 'Goggles', view: { at: [0, .82], zoom: 1.9 } }, { id: 'beak', name: 'Beaks', view: { at: [-.12, .62], zoom: 2.3 } }, { id: 'foam', name: 'Bath foam', view: { at: [0, .22], zoom: 1.02, tilt: 24 } }],
+    items, badges, hat, goggles, foam, watch, earned: (s) => L.watts(s), daily: (s) => L.daily(s), figure, freeze: { name: 'Power Nap', a: 'a', price: 4000, how: 'The machines run on your dreams.' },
     heat: { name: 'Power Grid', colors: ['#5a4a0c', '#947a10', '#d3ab14', '#ffe04a'], miss: '#041e22' },
     facts(s, now) { const f = L.farm(s, now), next = L.RANKS[f.base + 1]; return [['Your rank in the farm', f.ward ? 'Consumer ward' : L.RANKS[f.rank][0]], ...(f.lost && !f.ward ? [['One rank down', 'Back after 3 days with an idea']] : []), ['Harvested in total', `${nice(f.life)} eurekas`], ...(next ? [[`Next: ${next[0]}`, `at ${nice(next[1])}`]] : []), ['Patents', nice(L.patents(s).length)]]; },
     day(s, day, q) { const h = L.harvest(s, day); return h ? `${h.ideas} ${h.ideas === 1 ? 'idea' : 'ideas'}, ${nice(h.pay)} eurekas, ${nice(h.things)} ${h.thing} powered` : q.kind === 'open' ? 'no idea yet' : 'dark'; },
